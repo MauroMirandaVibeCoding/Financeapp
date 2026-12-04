@@ -50,6 +50,8 @@ interface Store {
   sync: SyncStatus;
   email: string;
   signOut: () => Promise<void>;
+  /** Visualização de outro usuário pelo administrador: nada é salvo */
+  readOnly?: boolean;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -191,6 +193,15 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
   }
 
   return <Ctx.Provider value={{ data, update, replace, sync, email, signOut }}>{children}</Ctx.Provider>;
+}
+
+/** Mostra os dados de outro usuário sem permitir salvar (modo administrador) */
+export function ReadOnlyStoreProvider({ data, children }: { data: AppData; children: ReactNode }) {
+  const parent = useStore();
+  const noop = useCallback(() => {}, []);
+  return (
+    <Ctx.Provider value={{ ...parent, data, update: noop, replace: noop, readOnly: true }}>{children}</Ctx.Provider>
+  );
 }
 
 export function useStore(): Store {

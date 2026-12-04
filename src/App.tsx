@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Page } from "./types";
-import { useStore } from "./lib/store";
+import { ReadOnlyStoreProvider, useStore } from "./lib/store";
+import { supabase } from "./lib/supabase";
 import { currentMonth } from "./lib/format";
 import { Icon } from "./components/Icons";
 import { SyncBadge } from "./components/SyncBadge";
@@ -13,6 +14,7 @@ import { Metas } from "./pages/Metas";
 import { Dividas } from "./pages/Dividas";
 import { Importar } from "./pages/Importar";
 import { Ajustes } from "./pages/Ajustes";
+import { Admin, type ViewedUser } from "./pages/Admin";
 
 const NAV: { id: Page; label: string; short: string }[] = [
   { id: "painel", label: "Painel", short: "Painel" },
@@ -22,7 +24,11 @@ const NAV: { id: Page; label: string; short: string }[] = [
   { id: "dividas", label: "Dívidas", short: "Dívidas" },
   { id: "importar", label: "Importar extrato", short: "Importar" },
   { id: "ajustes", label: "Ajustes", short: "Ajustes" },
+  { id: "admin", label: "Administração", short: "Admin" },
 ];
+
+/** Telas disponíveis ao ver os dados de outro usuário */
+const VIEW_PAGES: Page[] = ["painel", "lancamentos", "orcamento", "metas", "dividas"];
 
 const WITH_MONTH: Page[] = ["painel", "lancamentos", "orcamento"];
 
@@ -31,7 +37,26 @@ export default function App() {
   const [page, setPage] = useState<Page>("painel");
   const [month, setMonth] = useState(currentMonth());
   const [adding, setAdding] = useState(false);
-  const title = NAV.find((n) => n.id === page)!.label;
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [viewing, setViewing] = useState<ViewedUser | null>(null);
+  const title = NAV.find((n) => n.id === page)?.label ?? "";
+
+  useEffect(() => {
+    supabase.rpc("aurion_is_admin").then(({ data }: { data: boolean | null }) => setIsAdmin(data === true));
+  }, []);
+
+  const nav = NAV.filter((n) => (viewing ? VIEW_PAGES.includes(n.id) : n.id !== "admin" || isAdmin));
+
+  function view(u: ViewedUser) {
+    setViewing(u);
+    setAdding(false);
+    go("painel");
+  }
+
+  function stopViewing() {
+    setViewing(null);
+    go("admin");
+  }
 
   function go(p: Page) {
     setPage(p);
@@ -46,7 +71,7 @@ export default function App() {
           <span>Aurion</span>
         </div>
         <nav>
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <button key={n.id} className={page === n.id ? "nav-item on" : "nav-item"} onClick={() => go(n.id)}>
               <Icon name={n.id} />
               <span className="nav-label">{n.label}</span>
@@ -73,23 +98,51 @@ export default function App() {
             voltar.
           </p>
         )}
+        {viewing && (
+          <div className="viewing-banner" role="status">
+            <span>
+              Vendo os dados de <strong>{viewing.email}</strong> · somente leitura, nada do que mudar aqui é salvo
+            </span>
+            <button className="btn ghost sm" onClick={stopViewing}>
+              Voltar aos meus dados
+            </button>
+          </div>
+        )}
         <div className="content">
-          {page === "painel" && <Painel month={month} go={go} onAdd={() => setAdding(true)} />}
-          {page === "lancamentos" && <Lancamentos month={month} onAdd={() => setAdding(true)} />}
-          {page === "orcamento" && <Orcamento month={month} />}
-          {page === "metas" && <Metas />}
-          {page === "dividas" && <Dividas />}
-          {page === "importar" && <Importar onDone={() => go("lancamentos")} />}
-          {page === "ajustes" && <Ajustes />}
+          {viewing ? (
+            <ReadOnlyStoreProvider data={viewing.data}>
+              <div className="readonly">
+                <Pages page={page} month={month} go={go} onAdd={() => {}} />
+              </div>
+            </ReadOnlyStoreProvider>
+          ) : page === "admin" && isAdmin ? (
+            <Admin onView={view} />
+          ) : (
+            <Pages page={page} month={month} go={go} onAdd={() => setAdding(true)} />
+          )}
         </div>
       </main>
 
-      {page !== "importar" && page !== "ajustes" && (
+      {!viewing && page !== "importar" && page !== "ajustes" && page !== "admin" && (
         <button className="fab" onClick={() => setAdding(true)} aria-label="Novo lançamento">
           <Icon name="plus" size={26} />
         </button>
       )}
       {adding && <TransactionForm onClose={() => setAdding(false)} />}
     </div>
+  );
+}
+
+function Pages({ page, month, go, onAdd }: { page: Page; month: string; go: (p: Page) => void; onAdd: () => void }) {
+  return (
+    <>
+      {page === "painel" && <Painel month={month} go={go} onAdd={onAdd} />}
+      {page === "lancamentos" && <Lancamentos month={month} onAdd={onAdd} />}
+      {page === "orcamento" && <Orcamento month={month} />}
+      {page === "metas" && <Metas />}
+      {page === "dividas" && <Dividas />}
+      {page === "importar" && <Importar onDone={() => go("lancamentos")} />}
+      {page === "ajustes" && <Ajustes />}
+    </>
   );
 }

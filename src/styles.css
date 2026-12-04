@@ -54,7 +54,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 button, input, select { font: inherit; color: inherit; }
 h1, h2, h3, h4 { margin: 0; line-height: 1.25; font-weight: 700; }
 h1 { font-size: 1.4rem; }
@@ -272,6 +272,16 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--gold)
   .modal-backdrop { place-items: end center; padding: 0; }
   .modal { border-radius: 18px 18px 0 0; max-width: none; }
 }
+
+/* Modo administrador */
+.viewing-banner {
+  margin: 8px 28px 0; padding: 10px 14px; border-radius: 12px; display: flex; gap: 12px; align-items: center;
+  justify-content: space-between; flex-wrap: wrap; background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--line));
+  font-size: 0.9rem;
+}
+@media (max-width: 820px) { .viewing-banner { margin: 8px 16px 0; } }
+.readonly .tx-actions, .readonly .filters .btn, .readonly .card .actions, .readonly .empty-hero .actions { display: none; }
+.readonly .inline-input input, .readonly .extra-input input, .readonly .segmented.wide { pointer-events: none; }
 
 /* Login e sincronização */
 .splash { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 12px; }

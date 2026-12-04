@@ -61,4 +61,5 @@ export type Page =
   | "metas"
   | "dividas"
   | "importar"
-  | "ajustes";
+  | "ajustes"
+  | "admin";
