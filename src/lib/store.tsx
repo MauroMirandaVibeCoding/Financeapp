@@ -186,8 +186,8 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
   if (!ready && sync === "carregando" && !readLocal(cacheKey)) {
     return (
       <div className="splash">
-        <img src="/favicon.svg" alt="" width={56} height={56} />
-        <p className="muted">Carregando seus dados…</p>
+        <img src="/favicon.svg" alt="" width={64} height={64} className="mark" />
+        <p>Abrindo o cofre…</p>
       </div>
     );
   }

@@ -3,6 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase, translateError } from "./lib/supabase";
 import { StoreProvider } from "./lib/store";
 import App from "./App";
+import { Guilloche } from "./components/Guilloche";
 
 export default function Root() {
   const [session, setSession] = useState<Session | null>(null);
@@ -25,7 +26,7 @@ export default function Root() {
   if (loading) {
     return (
       <div className="splash">
-        <img src="/favicon.svg" alt="" width={56} height={56} />
+        <img src="/favicon.svg" alt="" width={64} height={64} className="mark" />
       </div>
     );
   }
@@ -94,12 +95,14 @@ function AuthScreen() {
 
   return (
     <div className="auth">
+      <Guilloche className="hero-guilloche" />
       <div className="auth-card">
         <div className="auth-brand">
-          <img src="/favicon.svg" alt="" width={44} height={44} />
+          <img src="/favicon.svg" alt="" width={76} height={76} className="mark" />
           <span>Aurion</span>
         </div>
-        <p className="muted center-text">Suas finanças organizadas, no celular e no computador.</p>
+        <p className="muted center-text">Cada real no lugar certo, no celular e no computador.</p>
+        <div className="auth-panel">
         <h2>{title}</h2>
         <form className="form" onSubmit={submit}>
           <label>
@@ -123,6 +126,7 @@ function AuthScreen() {
             {busy ? "Aguarde…" : mode === "entrar" ? "Entrar" : mode === "criar" ? "Criar conta" : "Enviar link"}
           </button>
         </form>
+        </div>
         <div className="auth-links">
           {mode !== "entrar" && (
             <button className="link" onClick={() => switchTo("entrar")}>
@@ -162,11 +166,13 @@ function NewPassword({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="auth">
+      <Guilloche className="hero-guilloche" />
       <div className="auth-card">
         <div className="auth-brand">
-          <img src="/favicon.svg" alt="" width={44} height={44} />
+          <img src="/favicon.svg" alt="" width={76} height={76} className="mark" />
           <span>Aurion</span>
         </div>
+        <div className="auth-panel">
         <h2>Nova senha</h2>
         <form className="form" onSubmit={submit}>
           <label>
@@ -178,6 +184,7 @@ function NewPassword({ onDone }: { onDone: () => void }) {
             {busy ? "Salvando…" : "Salvar nova senha"}
           </button>
         </form>
+        </div>
       </div>
     </div>
   );

@@ -67,7 +67,7 @@ export default function App() {
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
-          <img src="/favicon.svg" alt="" width={32} height={32} />
+          <img src="/favicon.svg" alt="" width={40} height={40} className="mark" />
           <span>Aurion</span>
         </div>
         <nav>

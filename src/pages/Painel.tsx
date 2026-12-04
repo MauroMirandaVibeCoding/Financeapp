@@ -6,6 +6,7 @@ import { budgetStatus, inMonth, lastMonths, spendByCategory, totals } from "../l
 import { simulateDebts } from "../lib/debt";
 import { CategoryBars, MonthBars } from "../components/Charts";
 import { Icon } from "../components/Icons";
+import { Guilloche } from "../components/Guilloche";
 
 export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => void; onAdd: () => void }) {
   const { data } = useStore();
@@ -26,7 +27,9 @@ export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => v
   if (data.transactions.length === 0 && data.goals.length === 0 && data.debts.length === 0) {
     return (
       <div className="empty-hero">
-        <h2>Bem-vindo ao Aurion</h2>
+        <Guilloche className="hero-guilloche" />
+        <img src="/favicon.svg" alt="" width={64} height={64} className="mark" />
+        <h2>Seu dinheiro, sob controle</h2>
         <p>Comece registrando o que entra e o que sai. Em poucos dias você já enxerga para onde vai o seu dinheiro.</p>
         <div className="actions center">
           <button className="btn primary" onClick={onAdd}>
@@ -43,32 +46,33 @@ export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => v
 
   return (
     <div className="stack">
-      <section className="tiles">
-        <div className="tile">
-          <span className="tile-label">Receitas</span>
-          <strong className="tile-value">{money(t.receitas)}</strong>
-        </div>
-        <div className="tile">
-          <span className="tile-label">Despesas</span>
-          <strong className="tile-value">{money(t.despesas)}</strong>
-        </div>
-        <div className="tile">
-          <span className="tile-label">Saldo do mês</span>
-          <strong className={`tile-value ${t.saldo < 0 ? "neg" : "pos"}`}>{money(t.saldo)}</strong>
+      <section className="hero" aria-label={`Resumo de ${monthLabel(month, true)}`}>
+        <Guilloche className="hero-guilloche" />
+        <div className="hero-frame" />
+        <div>
+          <p className="hero-label">Saldo de {monthLabel(month, true)}</p>
+          <div className={`hero-figure ${t.saldo < 0 ? "neg-figure" : ""}`}>{money(t.saldo)}</div>
           {savingsRate !== null && (
-            <span className="tile-sub">
-              {t.saldo >= 0 ? `Sobrou ${Math.round(savingsRate * 100)}% da renda` : "Gastou mais do que ganhou"}
-            </span>
+            <p className="hero-note">
+              {t.saldo >= 0
+                ? `Você guardou ${Math.round(savingsRate * 100)}% do que entrou`
+                : "Saiu mais dinheiro do que entrou neste mês"}
+            </p>
           )}
         </div>
-        <div className="tile">
-          <span className="tile-label">Dívidas</span>
-          <strong className="tile-value">{money(debtTotal)}</strong>
-          {plan && (
-            <span className="tile-sub">
-              {plan.ok ? `Quitadas em ${plan.months} meses` : "Pagamento não cobre os juros"}
-            </span>
-          )}
+        <div className="hero-stats">
+          <div>
+            <span>Entradas</span>
+            <strong>{money(t.receitas)}</strong>
+          </div>
+          <div>
+            <span>Saídas</span>
+            <strong>{money(t.despesas)}</strong>
+          </div>
+          <div>
+            <span>{plan ? (plan.ok ? `Dívidas, livre em ${plan.months} meses` : "Dívidas, juros acima do pagamento") : "Dívidas"}</span>
+            <strong>{money(debtTotal)}</strong>
+          </div>
         </div>
       </section>
 
