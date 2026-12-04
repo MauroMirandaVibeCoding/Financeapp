@@ -18,7 +18,7 @@ Cada pessoa entra com e-mail e senha, e os dados ficam salvos no **Supabase**, s
 
 - Tabela `public.aurion_data`: uma linha por usuário (`user_id`), com todos os dados do app em `data` (jsonb).
 - RLS ativa: cada usuário só lê e grava a própria linha. O papel `anon` não tem acesso.
-- O endereço do projeto e a chave publicável estão em `src/lib/supabase.ts`. Para usar outro projeto, defina `VITE_SUPABASE_URL` e `VITE_SUPABASE_KEY`.
+- O endereço do projeto e a chave publicável estão em `src/lib/supabase.ts`. Para usar outro projeto, defina `VITE_AURION_SUPABASE_URL` e `VITE_AURION_SUPABASE_KEY`.
 - Depois de publicar, em **Authentication → URL Configuration**, coloque o endereço do site em **Site URL** e em **Redirect URLs**, para os links de confirmação e de nova senha voltarem ao app.
 
 ## Rodar no computador
