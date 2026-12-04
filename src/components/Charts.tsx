@@ -15,7 +15,10 @@ export function MonthBars({ data }: { data: MonthPoint[] }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e.contentRect.width))));
+    const ro = new ResizeObserver((entries) => {
+      const e = entries[0];
+      if (e) setW(Math.max(260, Math.round(e.contentRect.width)));
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);

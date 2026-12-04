@@ -8,11 +8,10 @@ export function parseCSV(text: string): string[][] {
   let inQ = false;
   for (const ch of firstLine) {
     if (ch === '"') inQ = !inQ;
-    else if (!inQ && ch in counts) counts[ch]++;
+    else if (!inQ && ch in counts) counts[ch] = (counts[ch] ?? 0) + 1;
   }
-  const sep = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][1] > 0
-    ? Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0]
-    : ",";
+  const best = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  const sep = best && best[1] > 0 ? best[0] : ",";
 
   const rows: string[][] = [];
   let row: string[] = [];
@@ -48,12 +47,12 @@ export function parseCSV(text: string): string[][] {
 export function parseDate(raw: string): string | null {
   const s = raw.trim();
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (m) return iso(+m[1], +m[2], +m[3]);
+  if (m) return iso(Number(m[1]), Number(m[2]), Number(m[3]));
   m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/);
   if (m) {
-    let y = +m[3];
+    let y = Number(m[3]);
     if (y < 100) y += 2000;
-    return iso(y, +m[2], +m[1]);
+    return iso(y, Number(m[2]), Number(m[1]));
   }
   return null;
 }

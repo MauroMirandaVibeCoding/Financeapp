@@ -168,7 +168,7 @@ export function Dividas() {
   );
 }
 
-function DebtForm({ initial, onClose }: { initial?: Debt; onClose: () => void }) {
+function DebtForm({ initial, onClose }: { initial?: Debt | undefined; onClose: () => void }) {
   const { update } = useStore();
   const fmt = (n?: number) => (n === undefined ? "" : String(n).replace(".", ","));
   const [name, setName] = useState(initial?.name ?? "");

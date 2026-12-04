@@ -6,6 +6,8 @@ import { guessColumns, looksLikeHeader, parseCSV, parseDate, type ColumnGuess } 
 import { suggestCategory } from "../lib/defaults";
 import { Icon } from "../components/Icons";
 
+type Patch = { [K in keyof Row]?: Row[K] | undefined };
+
 interface Row {
   key: number;
   date: string;
@@ -24,7 +26,7 @@ export function Importar({ onDone }: { onDone: () => void }) {
   const [hasHeader, setHasHeader] = useState(true);
   const [cols, setCols] = useState<ColumnGuess>({ date: 0, description: 1, amount: 2 });
   const [positiveIsExpense, setPositiveIsExpense] = useState(false);
-  const [overrides, setOverrides] = useState<Record<number, Partial<Row>>>({});
+  const [overrides, setOverrides] = useState<Record<number, Patch>>({});
   const [message, setMessage] = useState("");
 
   async function onFile(file: File) {
@@ -32,13 +34,14 @@ export function Importar({ onDone }: { onDone: () => void }) {
     let text = new TextDecoder("utf-8").decode(buf);
     if (text.includes("�")) text = new TextDecoder("windows-1252").decode(buf);
     const rows = parseCSV(text);
-    if (!rows.length) {
+    const first = rows[0];
+    if (!first) {
       setMessage("Não encontrei linhas nesse arquivo.");
       return;
     }
-    const header = looksLikeHeader(rows[0]);
+    const header = looksLikeHeader(first);
     setHasHeader(header);
-    setCols(guessColumns(header ? rows[0] : rows[0].map((_, i) => `Coluna ${i + 1}`), rows.slice(header ? 1 : 0, 21)));
+    setCols(guessColumns(header ? first : first.map((_, i) => `Coluna ${i + 1}`), rows.slice(header ? 1 : 0, 21)));
     setRaw(rows);
     setFileName(file.name);
     setOverrides({});
@@ -47,7 +50,7 @@ export function Importar({ onDone }: { onDone: () => void }) {
     setPositiveIsExpense(lower.includes("fatura") || lower.includes("cartao") || lower.includes("cartão"));
   }
 
-  const header = hasHeader && raw.length ? raw[0] : raw[0]?.map((_, i) => `Coluna ${i + 1}`) ?? [];
+  const header: string[] = (hasHeader ? raw[0] : raw[0]?.map((_, i) => `Coluna ${i + 1}`)) ?? [];
   const body = useMemo(() => (hasHeader ? raw.slice(1) : raw), [raw, hasHeader]);
 
   const rows: Row[] = useMemo(() => {
@@ -87,7 +90,7 @@ export function Importar({ onDone }: { onDone: () => void }) {
   const selected = rows.filter((r) => r.include);
   const skipped = body.length - rows.length;
 
-  function set(key: number, patch: Partial<Row>) {
+  function set(key: number, patch: Patch) {
     setOverrides((o) => ({ ...o, [key]: { ...o[key], ...patch } }));
   }
 

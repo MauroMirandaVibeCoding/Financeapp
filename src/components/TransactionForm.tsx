@@ -4,7 +4,7 @@ import { useStore } from "../lib/store";
 import { parseMoney, today, uid } from "../lib/format";
 import { Modal } from "./Modal";
 
-export function TransactionForm({ initial, onClose }: { initial?: Transaction; onClose: () => void }) {
+export function TransactionForm({ initial, onClose }: { initial?: Transaction | undefined; onClose: () => void }) {
   const { data, update } = useStore();
   const [type, setType] = useState<TxType>(initial?.type ?? "despesa");
   const [amount, setAmount] = useState(initial ? initial.amount.toFixed(2).replace(".", ",") : "");

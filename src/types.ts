@@ -29,7 +29,7 @@ export interface Goal {
   target: number;
   saved: number;
   /** Prazo opcional, AAAA-MM-DD */
-  deadline?: string;
+  deadline?: string | undefined;
 }
 
 export interface Debt {

@@ -34,7 +34,7 @@ export const currentMonth = () => monthOf(today());
 
 /** Soma `n` meses a "AAAA-MM" */
 export function addMonths(month: string, n: number): string {
-  const [y, m] = month.split("-").map(Number);
+  const [y = 1970, m = 1] = month.split("-").map(Number);
   const d = new Date(y, m - 1 + n, 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
@@ -46,7 +46,7 @@ const MONTHS_LONG = [
 ];
 
 export function monthLabel(month: string, long = false): string {
-  const [y, m] = month.split("-").map(Number);
+  const [y = 1970, m = 1] = month.split("-").map(Number);
   return long ? `${MONTHS_LONG[m - 1]} de ${y}` : `${MONTHS[m - 1]}/${String(y).slice(2)}`;
 }
 
@@ -62,7 +62,7 @@ export function dateLabel(iso: string): string {
 /** Meses inteiros entre hoje e uma data (mínimo 1) */
 export function monthsUntil(iso: string): number {
   const now = new Date();
-  const [y, m] = iso.split("-").map(Number);
+  const [y = now.getFullYear(), m = now.getMonth() + 1] = iso.split("-").map(Number);
   const diff = (y - now.getFullYear()) * 12 + (m - 1 - now.getMonth());
   return Math.max(1, diff);
 }

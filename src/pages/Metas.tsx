@@ -89,7 +89,7 @@ export function Metas() {
   );
 }
 
-function GoalForm({ initial, onClose }: { initial?: Goal; onClose: () => void }) {
+function GoalForm({ initial, onClose }: { initial?: Goal | undefined; onClose: () => void }) {
   const { update } = useStore();
   const [name, setName] = useState(initial?.name ?? "");
   const [target, setTarget] = useState(initial ? String(initial.target).replace(".", ",") : "");

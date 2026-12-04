@@ -1,9 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
 
 // A chave publicável é pública por natureza: a segurança dos dados vem das regras (RLS) do banco.
-// Para usar outro projeto, defina VITE_SUPABASE_URL e VITE_SUPABASE_KEY nas variáveis de ambiente.
-const url = import.meta.env.VITE_SUPABASE_URL || "https://fapasaonrgyjuguvmnoc.supabase.co";
-const key = import.meta.env.VITE_SUPABASE_KEY || "sb_publishable_mWNKl1VAfpPHj16QHVBdBQ__vFJdx-2";
+// Para usar outro projeto, defina VITE_AURION_SUPABASE_URL e VITE_AURION_SUPABASE_KEY.
+// (Nomes próprios para não confundir com o banco que o Lovable cria em VITE_SUPABASE_URL.)
+const url = import.meta.env["VITE_AURION_SUPABASE_URL"] || "https://fapasaonrgyjuguvmnoc.supabase.co";
+const key = import.meta.env["VITE_AURION_SUPABASE_KEY"] || "sb_publishable_mWNKl1VAfpPHj16QHVBdBQ__vFJdx-2";
 
 export const supabase = createClient(url, key, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
