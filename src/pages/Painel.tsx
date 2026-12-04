@@ -36,7 +36,7 @@ export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => v
             Importar extrato CSV
           </button>
         </div>
-        <p className="muted small">Seus dados ficam só neste navegador. Faça backup em Ajustes de vez em quando.</p>
+        <p className="muted small">Seus dados ficam salvos na sua conta e aparecem em qualquer aparelho em que você entrar.</p>
       </div>
     );
   }

@@ -272,3 +272,23 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--gold)
   .modal-backdrop { place-items: end center; padding: 0; }
   .modal { border-radius: 18px 18px 0 0; max-width: none; }
 }
+
+/* Login e sincronização */
+.splash { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 12px; }
+.auth { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 50% 0%, #2a2210 0%, var(--side) 60%); }
+.auth-card { width: 100%; max-width: 400px; background: var(--surface); border-radius: 20px; padding: 28px 24px; display: grid; gap: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); }
+.auth-card h2 { font-size: 1.2rem; }
+.auth-brand { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.6rem; font-weight: 700; letter-spacing: 0.02em; }
+.center-text { text-align: center; }
+.auth-links { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+.btn.full { width: 100%; padding: 11px 16px; }
+.topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sync { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--ink-2); white-space: nowrap; }
+.sync i { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+.sync-salvando i, .sync-carregando i { background: var(--warning); }
+.sync-erro { color: var(--neg); font-weight: 600; }
+.sync-erro i { background: var(--critical); }
+@media (max-width: 820px) {
+  .sync { font-size: 0; gap: 0; }
+  .sync-erro { font-size: 0.75rem; gap: 6px; }
+}

@@ -3,6 +3,7 @@ import type { Page } from "./types";
 import { useStore } from "./lib/store";
 import { currentMonth } from "./lib/format";
 import { Icon } from "./components/Icons";
+import { SyncBadge } from "./components/SyncBadge";
 import { MonthPicker } from "./components/MonthPicker";
 import { TransactionForm } from "./components/TransactionForm";
 import { Painel } from "./pages/Painel";
@@ -26,7 +27,7 @@ const NAV: { id: Page; label: string; short: string }[] = [
 const WITH_MONTH: Page[] = ["painel", "lancamentos", "orcamento"];
 
 export default function App() {
-  const { saveError } = useStore();
+  const { sync } = useStore();
   const [page, setPage] = useState<Page>("painel");
   const [month, setMonth] = useState(currentMonth());
   const [adding, setAdding] = useState(false);
@@ -61,11 +62,15 @@ export default function App() {
             <img className="mobile-logo" src="/favicon.svg" alt="" width={28} height={28} />
             <h1>{title}</h1>
           </div>
-          {WITH_MONTH.includes(page) && <MonthPicker value={month} onChange={setMonth} />}
+          <div className="topbar-right">
+            <SyncBadge status={sync} />
+            {WITH_MONTH.includes(page) && <MonthPicker value={month} onChange={setMonth} />}
+          </div>
         </header>
-        {saveError && (
+        {sync === "erro" && (
           <p className="error banner">
-            Não consegui salvar no navegador (modo anônimo ou armazenamento cheio). Faça um backup em Ajustes.
+            Não consegui salvar na nuvem. Suas alterações estão guardadas neste aparelho e serão enviadas quando a conexão
+            voltar.
           </p>
         )}
         <div className="content">

@@ -2,7 +2,7 @@
 
 App de finanças pessoais: lançamentos, orçamento por categoria, metas, plano de quitação de dívidas e importação de extratos em CSV.
 
-Os dados ficam **só no navegador** de quem usa (localStorage). Não há servidor nem login. Para levar os dados a outro aparelho, use **Ajustes → Baixar backup** e depois **Restaurar backup** no outro aparelho.
+Cada pessoa entra com e-mail e senha, e os dados ficam salvos no **Supabase**, sincronizados entre celular e computador. Uma cópia também fica no navegador para abrir rápido e aguentar quedas de conexão.
 
 ## Funções
 
@@ -12,7 +12,14 @@ Os dados ficam **só no navegador** de quem usa (localStorage). Não há servido
 - **Metas**: valor, prazo e quanto guardar por mês para chegar lá.
 - **Dívidas**: estratégias avalanche (maior juro primeiro) e bola de neve (menor saldo primeiro), com data prevista de quitação e total de juros.
 - **Importar extrato**: lê CSV de bancos e cartões (separador `;` ou `,`, datas `dd/mm/aaaa`, valores `1.234,56`), sugere categorias e marca lançamentos duplicados.
-- **Ajustes**: categorias próprias, backup, exportação em CSV e limpeza de dados.
+- **Ajustes**: conta, categorias próprias, backup, exportação em CSV e limpeza de dados.
+
+## Supabase
+
+- Tabela `public.aurion_data`: uma linha por usuário (`user_id`), com todos os dados do app em `data` (jsonb).
+- RLS ativa: cada usuário só lê e grava a própria linha. O papel `anon` não tem acesso.
+- O endereço do projeto e a chave publicável estão em `src/lib/supabase.ts`. Para usar outro projeto, defina `VITE_SUPABASE_URL` e `VITE_SUPABASE_KEY`.
+- Depois de publicar, em **Authentication → URL Configuration**, coloque o endereço do site em **Site URL** e em **Redirect URLs**, para os links de confirmação e de nova senha voltarem ao app.
 
 ## Rodar no computador
 
@@ -35,7 +42,7 @@ A cada novo envio para o GitHub, a Vercel publica a versão nova automaticamente
 
 ## Tecnologia
 
-React 19, TypeScript e Vite. Sem bibliotecas de interface ou de gráficos: tudo está em `src/`.
+React 19, TypeScript, Vite e Supabase. Sem bibliotecas de interface ou de gráficos: tudo está em `src/`.
 
 ```
 src/

@@ -1,16 +1,28 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { AppData } from "../types";
 import { emptyData } from "./defaults";
+import { supabase } from "./supabase";
 
-const KEY = "aurion:dados:v1";
+/** Dados da versão antiga (antes do login), guardados só no navegador */
+const LEGACY_KEY = "aurion:dados:v1";
+const SAVE_DELAY = 700;
 
-function load(): AppData {
+export type SyncStatus = "carregando" | "salvando" | "salvo" | "erro";
+
+function readLocal(key: string): AppData | null {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return emptyData();
-    return normalize(JSON.parse(raw));
+    const raw = localStorage.getItem(key);
+    return raw ? normalize(JSON.parse(raw)) : null;
   } catch {
-    return emptyData();
+    return null;
+  }
+}
+
+function writeLocal(key: string, d: AppData) {
+  try {
+    localStorage.setItem(key, JSON.stringify(d));
+  } catch {
+    /* armazenamento indisponível: segue só com a nuvem */
   }
 }
 
@@ -35,28 +47,150 @@ interface Store {
   data: AppData;
   update: (fn: (d: AppData) => AppData) => void;
   replace: (d: AppData) => void;
-  saveError: boolean;
+  sync: SyncStatus;
+  email: string;
+  signOut: () => Promise<void>;
 }
 
 const Ctx = createContext<Store | null>(null);
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<AppData>(load);
-  const [saveError, setSaveError] = useState(false);
+export function StoreProvider({ userId, email, children }: { userId: string; email: string; children: ReactNode }) {
+  const cacheKey = `aurion:cache:${userId}`;
+  const [data, setData] = useState<AppData>(() => readLocal(cacheKey) ?? emptyData());
+  const [ready, setReady] = useState(false);
+  const [sync, setSync] = useState<SyncStatus>("carregando");
+
+  const latest = useRef(data);
+  const dirty = useRef(false);
+  const skipSave = useRef(true);
+  const remoteStamp = useRef<string | null>(null);
+  const saving = useRef(false);
+
+  latest.current = data;
+
+  const push = useCallback(
+    async (d: AppData) => {
+      saving.current = true;
+      setSync("salvando");
+      const { data: row, error } = await supabase
+        .from("aurion_data")
+        .upsert({ user_id: userId, data: d })
+        .select("updated_at")
+        .single();
+      saving.current = false;
+      if (error) {
+        setSync("erro");
+        return false;
+      }
+      remoteStamp.current = row.updated_at;
+      // Só marca como salvo se nada mudou enquanto enviava
+      if (latest.current === d) {
+        dirty.current = false;
+        setSync("salvo");
+      }
+      return true;
+    },
+    [userId],
+  );
+
+  const pull = useCallback(
+    async (initial: boolean) => {
+      const { data: row, error } = await supabase
+        .from("aurion_data")
+        .select("data, updated_at")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (error) {
+        setSync("erro");
+        if (initial) setReady(true);
+        return;
+      }
+      if (row) {
+        if (row.updated_at !== remoteStamp.current && !dirty.current) {
+          remoteStamp.current = row.updated_at;
+          skipSave.current = true;
+          setData(normalize(row.data));
+        }
+        if (!dirty.current) setSync("salvo");
+      } else if (initial) {
+        // Primeira vez na nuvem: leva junto o que já existia neste navegador
+        const local = readLocal(LEGACY_KEY) ?? readLocal(cacheKey) ?? emptyData();
+        skipSave.current = true;
+        setData(local);
+        if (await push(local)) {
+          try {
+            localStorage.removeItem(LEGACY_KEY);
+          } catch {
+            /* ignora */
+          }
+        }
+      }
+      if (initial) setReady(true);
+    },
+    [userId, cacheKey, push],
+  );
 
   useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(data));
-      setSaveError(false);
-    } catch {
-      setSaveError(true);
+    pull(true);
+  }, [pull]);
+
+  // Salva na nuvem (com atraso curto) sempre que os dados mudam
+  useEffect(() => {
+    if (!ready) return;
+    writeLocal(cacheKey, data);
+    if (skipSave.current) {
+      skipSave.current = false;
+      return;
     }
-  }, [data]);
+    dirty.current = true;
+    setSync("salvando");
+    const t = setTimeout(() => push(data), SAVE_DELAY);
+    return () => clearTimeout(t);
+  }, [data, ready, cacheKey, push]);
+
+  // Ao voltar para a aba: envia o que ficou pendente ou busca mudanças de outro aparelho
+  useEffect(() => {
+    const onWake = () => {
+      if (document.visibilityState === "hidden" || saving.current) return;
+      if (dirty.current) push(latest.current);
+      else pull(false);
+    };
+    window.addEventListener("focus", onWake);
+    window.addEventListener("online", onWake);
+    document.addEventListener("visibilitychange", onWake);
+    return () => {
+      window.removeEventListener("focus", onWake);
+      window.removeEventListener("online", onWake);
+      document.removeEventListener("visibilitychange", onWake);
+    };
+  }, [push, pull]);
+
+  // Avisa antes de fechar a página com alterações ainda não salvas
+  useEffect(() => {
+    const onLeave = (e: BeforeUnloadEvent) => {
+      if (dirty.current) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
+  }, []);
 
   const update = useCallback((fn: (d: AppData) => AppData) => setData((d) => fn(d)), []);
   const replace = useCallback((d: AppData) => setData(normalize(d)), []);
+  const signOut = useCallback(async () => {
+    if (dirty.current) await push(latest.current);
+    await supabase.auth.signOut();
+  }, [push]);
 
-  return <Ctx.Provider value={{ data, update, replace, saveError }}>{children}</Ctx.Provider>;
+  if (!ready && sync === "carregando" && !readLocal(cacheKey)) {
+    return (
+      <div className="splash">
+        <img src="/favicon.svg" alt="" width={56} height={56} />
+        <p className="muted">Carregando seus dados…</p>
+      </div>
+    );
+  }
+
+  return <Ctx.Provider value={{ data, update, replace, sync, email, signOut }}>{children}</Ctx.Provider>;
 }
 
 export function useStore(): Store {

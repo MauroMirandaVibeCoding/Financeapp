@@ -6,7 +6,7 @@ import { today, uid } from "../lib/format";
 import { Icon } from "../components/Icons";
 
 export function Ajustes() {
-  const { data, update, replace } = useStore();
+  const { data, update, replace, email, signOut } = useStore();
   const [name, setName] = useState("");
   const [type, setType] = useState<TxType>("despesa");
   const [msg, setMsg] = useState("");
@@ -87,7 +87,7 @@ export function Ajustes() {
   }
 
   function wipe() {
-    if (!confirm("Apagar TODOS os dados do Aurion neste navegador? Faça um backup antes.")) return;
+    if (!confirm("Apagar TODOS os seus dados do Aurion, em todos os aparelhos? Faça um backup antes.")) return;
     if (!confirm("Tem certeza? Não dá para desfazer.")) return;
     replace(emptyData());
     setMsg("Dados apagados.");
@@ -97,10 +97,21 @@ export function Ajustes() {
     <div className="stack">
       {msg && <p className="ok-msg">{msg}</p>}
       <section className="card">
+        <h3>Conta</h3>
+        <div className="card-head">
+          <span>
+            Conectado como <strong>{email}</strong>
+          </span>
+          <button className="btn ghost" onClick={() => signOut()}>
+            Sair
+          </button>
+        </div>
+      </section>
+      <section className="card">
         <h3>Backup</h3>
         <p className="muted small">
-          Seus dados ficam guardados só neste navegador. Se limpar o histórico ou trocar de aparelho, eles somem. Baixe um
-          backup de vez em quando e use-o para levar os dados para outro aparelho.
+          Seus dados são salvos automaticamente na sua conta. Se quiser uma cópia guardada com você, baixe o backup; ele
+          também serve para restaurar tudo depois.
         </p>
         <div className="actions start">
           <button className="btn primary" onClick={exportBackup}>
