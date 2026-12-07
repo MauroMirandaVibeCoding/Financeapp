@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { AppData } from "../types";
 import { supabase } from "../lib/supabase";
 import { normalize } from "../lib/store";
+import { fetchAll, fetchLegacy } from "../lib/sync";
 import { dateLabel } from "../lib/format";
 
 interface AdminUser {
@@ -39,10 +40,16 @@ export function Admin({ onView }: { onView: (u: ViewedUser) => void }) {
   async function open(u: AdminUser) {
     setOpening(u.user_id);
     setError("");
-    const { data, error } = await supabase.from("aurion_data").select("data").eq("user_id", u.user_id).maybeSingle();
-    setOpening("");
-    if (error) return setError("Não foi possível abrir os dados desse usuário.");
-    onView({ userId: u.user_id, email: u.email, data: normalize(data?.data) });
+    try {
+      const remote = await fetchAll(u.user_id);
+      // Quem ainda não abriu a versão nova continua no formato antigo
+      const legacy = remote.exists ? null : await fetchLegacy(u.user_id);
+      onView({ userId: u.user_id, email: u.email, data: legacy ? normalize(legacy.data) : remote.data });
+    } catch {
+      setError("Não foi possível abrir os dados desse usuário.");
+    } finally {
+      setOpening("");
+    }
   }
 
   const list = (users ?? []).filter((u) => !q.trim() || u.email.toLowerCase().includes(q.trim().toLowerCase()));

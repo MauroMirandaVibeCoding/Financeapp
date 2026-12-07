@@ -3,6 +3,7 @@ import type { AppData } from "../types";
 import { emptyData } from "./defaults";
 import { supabase } from "./supabase";
 import { applyRecurring } from "./recurring";
+import { fetchAll, fetchLegacy, pushDiff, type Remote } from "./sync";
 
 /** Dados da versão antiga (antes do login), guardados só no navegador */
 const LEGACY_KEY = "aurion:dados:v1";
@@ -69,71 +70,93 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
   const latest = useRef(data);
   const dirty = useRef(false);
   const skipSave = useRef(true);
-  const remoteStamp = useRef<string | null>(null);
   const saving = useRef(false);
+  /** Última versão que está igual à da nuvem: a base para calcular o que mudou */
+  const synced = useRef<AppData | null>(null);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const lastPull = useRef(0);
 
   latest.current = data;
 
   const push = useCallback(
-    async (d: AppData) => {
-      saving.current = true;
-      setSync("salvando");
-      const { data: row, error } = await supabase
-        .from("aurion_data")
-        .upsert({ user_id: userId, data: d })
-        .select("updated_at")
-        .single();
-      saving.current = false;
-      if (error) {
-        setSync("erro");
-        return false;
-      }
-      remoteStamp.current = row.updated_at;
-      // Só marca como salvo se nada mudou enquanto enviava
-      if (latest.current === d) {
-        dirty.current = false;
-        setSync("salvo");
-      }
-      return true;
+    (d: AppData) => {
+      const run = async () => {
+        saving.current = true;
+        setSync("salvando");
+        try {
+          await pushDiff(userId, synced.current, d);
+          synced.current = d;
+          // Só marca como salvo se nada mudou enquanto enviava
+          if (latest.current === d) {
+            dirty.current = false;
+            setSync("salvo");
+          }
+          return true;
+        } catch {
+          setSync("erro");
+          return false;
+        } finally {
+          saving.current = false;
+        }
+      };
+      const p = queue.current.then(run, run);
+      queue.current = p;
+      return p;
     },
     [userId],
   );
 
+  /** Coloca na tela uma versão vinda da nuvem, sem disparar um novo envio */
+  const showRemote = useCallback((d: AppData) => {
+    synced.current = d;
+    skipSave.current = true;
+    setData(d);
+  }, []);
+
   const pull = useCallback(
     async (initial: boolean) => {
-      const { data: row, error } = await supabase
-        .from("aurion_data")
-        .select("data, updated_at")
-        .eq("user_id", userId)
-        .maybeSingle();
-      if (error) {
+      lastPull.current = Date.now();
+      let remote: Remote;
+      try {
+        remote = await fetchAll(userId);
+      } catch {
         setSync("erro");
         if (initial) setReady(true);
         return;
       }
-      if (row) {
-        if (row.updated_at !== remoteStamp.current && !dirty.current) {
-          remoteStamp.current = row.updated_at;
+      if (initial) {
+        const legacy = await fetchLegacy(userId);
+        const legacyNewer =
+          legacy && remote.settingsUpdatedAt && Date.parse(legacy.updatedAt) > Date.parse(remote.settingsUpdatedAt) + 1000;
+        if (!remote.exists || legacyNewer) {
+          // Migração para as tabelas: usa a versão mais recente do formato antigo (nuvem ou este navegador)
+          const local = readLocal(LEGACY_KEY);
+          const source = legacy ? normalize(legacy.data) : (local ?? readLocal(cacheKey) ?? emptyData());
+          synced.current = remote.exists ? remote.data : null;
           skipSave.current = true;
-          setData(normalize(row.data));
-        }
-        if (!dirty.current) setSync("salvo");
-      } else if (initial) {
-        // Primeira vez na nuvem: leva junto o que já existia neste navegador
-        const local = readLocal(LEGACY_KEY) ?? readLocal(cacheKey) ?? emptyData();
-        skipSave.current = true;
-        setData(local);
-        if (await push(local)) {
-          try {
-            localStorage.removeItem(LEGACY_KEY);
-          } catch {
-            /* ignora */
+          setData(source);
+          if (await push(source)) {
+            try {
+              localStorage.removeItem(LEGACY_KEY);
+            } catch {
+              /* ignora */
+            }
           }
+          setReady(true);
+          return;
         }
+        showRemote(remote.data);
+        setSync("salvo");
+        setReady(true);
+        return;
       }
-      if (initial) setReady(true);
+      // Volta à aba: só troca se outro aparelho mudou algo e não há nada pendente aqui
+      if (!dirty.current && !saving.current && JSON.stringify(remote.data) !== JSON.stringify(synced.current)) {
+        showRemote(remote.data);
+      }
+      if (!dirty.current) setSync("salvo");
     },
-    [userId, cacheKey, push],
+    [userId, cacheKey, push, showRemote],
   );
 
   useEffect(() => {
@@ -166,7 +189,7 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
     const onWake = () => {
       if (document.visibilityState === "hidden" || saving.current) return;
       if (dirty.current) push(latest.current);
-      else pull(false);
+      else if (Date.now() - lastPull.current > 20_000) pull(false);
     };
     window.addEventListener("focus", onWake);
     window.addEventListener("online", onWake);
