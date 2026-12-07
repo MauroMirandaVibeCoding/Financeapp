@@ -200,14 +200,14 @@ const COLLECTIONS = [categories, cards, recurring, cardPurchases, transactions, 
 const PAGE = 1000;
 const CHUNK = 400;
 
-async function fetchTable(table: string, userId: string): Promise<Row[]> {
+async function fetchTable(table: string, orderCol: string, userId: string): Promise<Row[]> {
   const rows: Row[] = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from(table)
       .select("*")
       .eq("user_id", userId)
-      .order("updated_at", { ascending: true })
+      .order(orderCol, { ascending: true })
       .range(from, from + PAGE - 1);
     if (error) throw error;
     rows.push(...((data ?? []) as Row[]));
@@ -231,7 +231,7 @@ export async function fetchAll(userId: string): Promise<Remote> {
     .maybeSingle();
   if (error) throw error;
   const base = emptyData();
-  const lists = await Promise.all(COLLECTIONS.map((c) => fetchTable(c.table, userId)));
+  const lists = await Promise.all(COLLECTIONS.map((c) => fetchTable(c.table, c.keyCol, userId)));
   const out: AppData = { ...base };
   COLLECTIONS.forEach((c, i) => {
     const items = (lists[i] ?? []).map((r) => c.fromRow(r));
