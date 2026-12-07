@@ -5,7 +5,6 @@ import { emptyData } from "../lib/defaults";
 import { today, uid } from "../lib/format";
 import { Icon } from "../components/Icons";
 import { Modal } from "../components/Modal";
-import { TermsModal } from "../components/Terms";
 import { supabase } from "../lib/supabase";
 import { AppSettings } from "../components/AppSettings";
 
@@ -14,7 +13,6 @@ export function Ajustes() {
   const [name, setName] = useState("");
   const [type, setType] = useState<TxType>("despesa");
   const [msg, setMsg] = useState("");
-  const [showTerms, setShowTerms] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   function addCategory(e: FormEvent) {
@@ -112,9 +110,6 @@ export function Ajustes() {
             Sair
           </button>
         </div>
-        <button className="link start" onClick={() => setShowTerms(true)}>
-          Termos de uso e privacidade
-        </button>
       </section>
       {!readOnly && <AppSettings userId={userId} />}
       <section className="card">
@@ -191,7 +186,6 @@ export function Ajustes() {
           </button>
         </div>
       </section>
-      {showTerms && <TermsModal onClose={() => setShowTerms(false)} />}
       {deleting && <DeleteAccount email={email} onClose={() => setDeleting(false)} />}
     </div>
   );
