@@ -90,10 +90,19 @@ p { margin: 0; }
   padding: 26px 0 20px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
   border-right: 1px solid var(--vault-line);
 }
-.brand { display: flex; align-items: center; gap: 12px; padding: 0 24px 34px; }
+.brand { display: flex; align-items: center; gap: 12px; padding: 0 24px 26px; flex-shrink: 0; }
 .brand span { font-family: var(--display); font-size: 1.75rem; font-weight: 600; color: var(--vault-ink); letter-spacing: 0.01em; }
 .mark { display: block; border-radius: 10px; }
 .sidebar nav { display: grid; gap: 2px; }
+/* Menu lateral rola sozinho quando as telas não cabem na altura da janela */
+.sidebar .nav-desktop {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; padding-bottom: 12px;
+  scrollbar-width: thin; scrollbar-color: var(--vault-line) transparent;
+}
+.sidebar .nav-desktop::-webkit-scrollbar { width: 6px; }
+.sidebar .nav-desktop::-webkit-scrollbar-thumb { background: var(--vault-line); border-radius: 3px; }
+.sidebar .nav-desktop::-webkit-scrollbar-thumb:hover { background: #3a4d43; }
+.sidebar .nav-desktop::-webkit-scrollbar-track { background: transparent; }
 .nav-item {
   position: relative; display: flex; align-items: center; gap: 14px; padding: 11px 24px; border: 0;
   background: transparent; cursor: pointer; text-align: left; color: var(--vault-ink-2); font-weight: 500;
