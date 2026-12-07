@@ -15,6 +15,7 @@ export function AppSettings({ userId, email }: { userId: string; email: string }
   const inst = useInstall();
   const [state, setState] = useState<PushState | null>(null);
   const [days, setDays] = useState(2);
+  const [summary, setSummary] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [canLock, setCanLock] = useState(false);
@@ -25,11 +26,12 @@ export function AppSettings({ userId, email }: { userId: string; email: string }
     lockAvailable().then(setCanLock);
     supabase
       .from("aurion_settings")
-      .select("reminder_days")
+      .select("reminder_days, monthly_summary")
       .eq("user_id", userId)
       .maybeSingle()
-      .then(({ data }: { data: { reminder_days?: number } | null }) => {
+      .then(({ data }: { data: { reminder_days?: number; monthly_summary?: boolean } | null }) => {
         if (typeof data?.reminder_days === "number") setDays(data.reminder_days);
+        if (typeof data?.monthly_summary === "boolean") setSummary(data.monthly_summary);
       });
   }, [userId]);
 
@@ -69,6 +71,11 @@ export function AppSettings({ userId, email }: { userId: string; email: string }
   async function changeDays(v: number) {
     setDays(v);
     await supabase.from("aurion_settings").update({ reminder_days: v }).eq("user_id", userId);
+  }
+
+  async function changeSummary(v: boolean) {
+    setSummary(v);
+    await supabase.from("aurion_settings").update({ monthly_summary: v }).eq("user_id", userId);
   }
 
   async function test() {
@@ -150,6 +157,12 @@ export function AppSettings({ userId, email }: { userId: string; email: string }
             Enviar teste
           </button>
         </div>
+      )}
+      {state === "ligado" && (
+        <label className="check">
+          <input type="checkbox" checked={summary} onChange={(e) => changeSummary(e.target.checked)} />
+          Receber no dia 1 o resumo do mês que passou (quanto entrou, saiu e sobrou)
+        </label>
       )}
       {msg && <p className={msg.ok ? "ok-msg" : "error"}>{msg.text}</p>}
     </section>

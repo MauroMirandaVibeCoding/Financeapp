@@ -95,10 +95,11 @@ const goals = col<Goal>({
   keyCol: "id",
   key: (g) => g.id,
   get: (d) => d.goals,
-  toRow: (g) => ({ id: g.id, name: g.name, target: g.target, saved: g.saved, deadline: g.deadline ?? null }),
+  toRow: (g) => ({ id: g.id, name: g.name, target: g.target, saved: g.saved, deadline: g.deadline ?? null, account_id: g.accountId ?? null }),
   fromRow: (r) => {
     const g: Goal = { id: str(r["id"]), name: str(r["name"]), target: num(r["target"]), saved: num(r["saved"]) };
     if (opt(r["deadline"])) g.deadline = opt(r["deadline"]);
+    if (opt(r["account_id"])) g.accountId = opt(r["account_id"]);
     return g;
   },
 });

@@ -7,6 +7,8 @@ import { simulateDebts } from "../lib/debt";
 import { invoices } from "../lib/cards";
 import { upcoming, whenLabel } from "../lib/upcoming";
 import { KIND_LABEL, summaries } from "../lib/accounts";
+import { goalSaved } from "../lib/goals";
+import { anomalies } from "../lib/insights";
 import { isMobile, useInstall } from "../lib/pwa";
 import { CategoryBars, MonthBars } from "../components/Charts";
 import { Icon } from "../components/Icons";
@@ -30,6 +32,7 @@ export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => v
   const now = today();
   const due = upcoming(data, 7, now);
   const accs = summaries(data);
+  const unusual = anomalies(data, month);
   const worth = accs.reduce((sum, a) => sum + a.now, 0);
   const inst = useInstall();
   const [hideInstall, setHideInstall] = useState(() => {
@@ -144,6 +147,25 @@ export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => v
         </section>
       )}
 
+      {unusual.length > 0 && (
+        <section className="card">
+          <h3>Fora do normal em {monthLabel(month, true).replace(/ de \d+$/, "")}</h3>
+          <ul className="plain unusual">
+            {unusual.slice(0, 4).map((u) => (
+              <li key={u.categoryId}>
+                <span className="unusual-pct">+{Math.round(u.above * 100)}%</span>
+                <span className="tx-main">
+                  <span className="tx-desc">{u.name}</span>
+                  <span className="muted small">
+                    {money(u.current)} neste mês, a média dos últimos 3 meses é {money(u.average)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {accs.length > 0 && (
         <section className="card">
           <div className="card-head">
@@ -241,12 +263,13 @@ export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => v
           </div>
           <ul className="plain goals-mini">
             {data.goals.slice(0, 4).map((g) => {
-              const left = Math.max(0, g.target - g.saved);
+              const saved = goalSaved(data, g);
+              const left = Math.max(0, g.target - saved);
               return (
                 <li key={g.id}>
                   <strong>{g.name}</strong>
                   <span className="muted">
-                    {money(g.saved)} de {money(g.target)}
+                    {money(saved)} de {money(g.target)}
                     {g.deadline && left > 0 ? ` · guardar ${money(left / monthsUntil(g.deadline))}/mês` : ""}
                   </span>
                 </li>

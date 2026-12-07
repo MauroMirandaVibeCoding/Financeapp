@@ -337,6 +337,15 @@ button:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px;
 .hide-values .hero-figure { filter: blur(14px); }
 .eye-btn { color: var(--ink-2); }
 
+.unusual li { display: flex; align-items: center; gap: 14px; padding: 6px 0; }
+.unusual-pct { min-width: 62px; text-align: center; font-weight: 800; font-size: 0.9rem; padding: 4px 8px; border-radius: 8px; color: var(--neg); background: color-mix(in srgb, var(--critical) 10%, transparent); font-variant-numeric: tabular-nums; }
+
+.suggest-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.suggest-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.suggest-list li:first-child { border-top: 0; }
+.suggest-list .check { flex: 1; min-width: 0; }
+.suggest-list .inline-input input { width: 100px; }
+
 /* ---------- Importar ---------- */
 .dropzone {
   position: relative; display: grid; place-items: center; gap: 6px; padding: 30px; border: 1.5px dashed var(--line);

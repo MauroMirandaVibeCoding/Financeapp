@@ -111,6 +111,8 @@ export interface Goal {
   saved: number;
   /** Prazo opcional, AAAA-MM-DD */
   deadline?: string | undefined;
+  /** Se preenchido, o valor guardado é o saldo desta conta */
+  accountId?: string | undefined;
 }
 
 export interface Debt {

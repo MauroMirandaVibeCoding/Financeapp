@@ -104,6 +104,48 @@ async function dueItems(userId: string, days: number, today: string): Promise<It
   return items.sort((a, b) => a.when.localeCompare(b.when));
 }
 
+const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+/** Resumo do mês anterior: entradas, saídas, sobra e a categoria que mais pesou */
+async function monthSummary(userId: string, today: string): Promise<Record<string, string> | null> {
+  const [y, m] = today.split("-").map(Number);
+  const prev = new Date(Date.UTC(y, m - 2, 1));
+  const month = prev.toISOString().slice(0, 7);
+  const last = new Date(Date.UTC(prev.getUTCFullYear(), prev.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+  const { data: txs } = await admin
+    .from("aurion_transactions")
+    .select("amount, type, category_id")
+    .eq("user_id", userId)
+    .gte("date", `${month}-01`)
+    .lte("date", last);
+  if (!txs?.length) return null;
+  let inc = 0;
+  let out = 0;
+  const byCat = new Map<string, number>();
+  for (const t of txs) {
+    const v = Number(t.amount);
+    if (t.type === "receita") inc += v;
+    else {
+      out += v;
+      byCat.set(t.category_id, (byCat.get(t.category_id) ?? 0) + v);
+    }
+  }
+  const top = [...byCat.entries()].sort((a, b) => b[1] - a[1])[0];
+  let topName = "";
+  if (top) {
+    const { data: cat } = await admin.from("aurion_categories").select("name").eq("user_id", userId).eq("id", top[0]).maybeSingle();
+    topName = cat?.name ?? top[0];
+  }
+  const net = inc - out;
+  const name = MONTHS[prev.getUTCMonth()];
+  const lines = [
+    `Entrou ${brl(inc)}, saiu ${brl(out)}.`,
+    net >= 0 ? `Sobraram ${brl(net)}${inc > 0 ? ` (${Math.round((net / inc) * 100)}% da renda)` : ""}.` : `Faltaram ${brl(-net)}.`,
+  ];
+  if (top) lines.push(`Onde mais gastou: ${topName}, ${brl(top[1])}.`);
+  return { title: `Seu ${name} no Aurion`, body: lines.join("\n"), tag: `aurion-resumo-${month}`, url: "/" };
+}
+
 interface Sub {
   endpoint: string;
   user_id: string;
@@ -147,12 +189,17 @@ Deno.serve(async (req) => {
   if (cronSecret) {
     if (cronSecret !== (await getConfig("cron_secret"))) return json({ error: "não autorizado" }, 401);
     const { data: subs } = await admin.from("aurion_push_subscriptions").select("endpoint, user_id, p256dh, auth");
-    const { data: prefs } = await admin.from("aurion_settings").select("user_id, reminders_enabled, reminder_days");
+    const { data: prefs } = await admin.from("aurion_settings").select("user_id, reminders_enabled, reminder_days, monthly_summary");
+    const firstOfMonth = today.endsWith("-01");
     const byUser = new Map<string, Sub[]>();
     for (const s of subs ?? []) byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s]);
     let sent = 0;
     for (const [userId, list] of byUser) {
       const p = prefs?.find((x) => x.user_id === userId);
+      if (firstOfMonth && p?.monthly_summary !== false) {
+        const summary = await monthSummary(userId, today);
+        if (summary) for (const s of list) if (await send(s, summary)) sent++;
+      }
       if (p && p.reminders_enabled === false) continue;
       const items = await dueItems(userId, p?.reminder_days ?? 2, today);
       if (!items.length) continue;
@@ -176,6 +223,10 @@ Deno.serve(async (req) => {
   if (body.mode === "preview") {
     const { data: p } = await admin.from("aurion_settings").select("reminder_days").eq("user_id", user.id).maybeSingle();
     return json({ today, items: await dueItems(user.id, p?.reminder_days ?? 2, today) });
+  }
+
+  if (body.mode === "summary-preview") {
+    return json({ summary: await monthSummary(user.id, today) });
   }
 
   if (body.mode === "test") {

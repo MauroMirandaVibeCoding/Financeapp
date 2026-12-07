@@ -5,6 +5,8 @@ import { dateLabel, money, monthsUntil, parseMoney, uid } from "../lib/format";
 import { Progress } from "../components/Charts";
 import { Icon } from "../components/Icons";
 import { Modal } from "../components/Modal";
+import { AccountSelect } from "../components/AccountSelect";
+import { goalLinkedName, goalSaved } from "../lib/goals";
 
 export function Metas() {
   const { data, update } = useStore();
@@ -34,7 +36,9 @@ export function Metas() {
       )}
       <div className="grid2">
         {data.goals.map((g) => {
-          const left = Math.max(0, g.target - g.saved);
+          const saved = goalSaved(data, g);
+          const linked = goalLinkedName(data, g);
+          const left = Math.max(0, g.target - saved);
           const done = left === 0;
           const perMonth = g.deadline && !done ? left / monthsUntil(g.deadline) : null;
           return (
@@ -51,10 +55,11 @@ export function Metas() {
                 </div>
               </div>
               <div className="goal-numbers">
-                <strong>{money(g.saved)}</strong>
+                <strong>{money(saved)}</strong>
                 <span className="muted"> de {money(g.target)}</span>
+                {linked && <span className="tag">saldo de {linked}</span>}
               </div>
-              <Progress value={g.saved} max={g.target} status="ok" />
+              <Progress value={saved} max={g.target} status="ok" />
               <p className="small">
                 {done ? (
                   <span className="badge ok">
@@ -65,12 +70,13 @@ export function Metas() {
                     Faltam <strong>{money(left)}</strong>
                     {g.deadline && (
                       <>
-                        {" "}até {dateLabel(g.deadline)} · guarde <strong>{money(perMonth!)}</strong> por mês
+                        {" "}até {dateLabel(g.deadline)}, guarde <strong>{money(perMonth!)}</strong> por mês
                       </>
                     )}
                   </>
                 )}
               </p>
+              {!linked && (
               <div className="actions">
                 <button className="btn ghost" onClick={() => setMoving({ goal: g, dir: -1 })}>
                   Retirar
@@ -79,6 +85,7 @@ export function Metas() {
                   Guardar
                 </button>
               </div>
+              )}
             </section>
           );
         })}
@@ -95,6 +102,7 @@ function GoalForm({ initial, onClose }: { initial?: Goal | undefined; onClose: (
   const [target, setTarget] = useState(initial ? String(initial.target).replace(".", ",") : "");
   const [saved, setSaved] = useState(initial ? String(initial.saved).replace(".", ",") : "");
   const [deadline, setDeadline] = useState(initial?.deadline ?? "");
+  const [accountId, setAccountId] = useState(initial?.accountId ?? "");
   const [error, setError] = useState("");
 
   function submit(e: FormEvent) {
@@ -104,7 +112,14 @@ function GoalForm({ initial, onClose }: { initial?: Goal | undefined; onClose: (
     if (!name.trim()) return setError("Dê um nome para a meta.");
     if (!t || Number.isNaN(t)) return setError("Informe o valor da meta.");
     if (Number.isNaN(s)) return setError("Valor guardado inválido.");
-    const goal: Goal = { id: initial?.id ?? uid(), name: name.trim(), target: t, saved: s, deadline: deadline || undefined };
+    const goal: Goal = {
+      id: initial?.id ?? uid(),
+      name: name.trim(),
+      target: t,
+      saved: s,
+      deadline: deadline || undefined,
+      accountId: accountId || undefined,
+    };
     update((d) => ({
       ...d,
       goals: initial ? d.goals.map((g) => (g.id === goal.id ? goal : g)) : [...d.goals, goal],
@@ -129,6 +144,13 @@ function GoalForm({ initial, onClose }: { initial?: Goal | undefined; onClose: (
             <input inputMode="decimal" value={saved} onChange={(e) => setSaved(e.target.value)} placeholder="0,00" />
           </label>
         </div>
+        <AccountSelect
+          value={accountId}
+          onChange={setAccountId}
+          label="Acompanhar o saldo de uma conta"
+          allowEmpty
+          emptyLabel="Não, eu informo quanto guardei"
+        />
         <label>
           Prazo (opcional)
           <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
