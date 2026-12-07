@@ -15,24 +15,28 @@ import { Dividas } from "./pages/Dividas";
 import { Importar } from "./pages/Importar";
 import { Ajustes } from "./pages/Ajustes";
 import { Cartoes } from "./pages/Cartoes";
+import { Contas } from "./pages/Contas";
+import { Retrospectiva } from "./pages/Retrospectiva";
 import { Fixos } from "./pages/Fixos";
 import { Admin, type ViewedUser } from "./pages/Admin";
 
 const NAV: { id: Page; label: string; short: string }[] = [
   { id: "painel", label: "Painel", short: "Painel" },
   { id: "lancamentos", label: "Lançamentos", short: "Lançam." },
+  { id: "contas", label: "Contas", short: "Contas" },
   { id: "cartoes", label: "Cartões", short: "Cartões" },
   { id: "fixos", label: "Contas fixas", short: "Fixas" },
   { id: "orcamento", label: "Orçamento", short: "Orçam." },
   { id: "metas", label: "Metas", short: "Metas" },
   { id: "dividas", label: "Dívidas", short: "Dívidas" },
+  { id: "retrospectiva", label: "Retrospectiva", short: "Ano" },
   { id: "importar", label: "Importar extrato", short: "Importar" },
   { id: "ajustes", label: "Ajustes", short: "Ajustes" },
   { id: "admin", label: "Administração", short: "Admin" },
 ];
 
 /** Telas disponíveis ao ver os dados de outro usuário */
-const VIEW_PAGES: Page[] = ["painel", "lancamentos", "cartoes", "fixos", "orcamento", "metas", "dividas"];
+const VIEW_PAGES: Page[] = ["painel", "lancamentos", "contas", "cartoes", "fixos", "orcamento", "metas", "dividas", "retrospectiva"];
 
 const WITH_MONTH: Page[] = ["painel", "lancamentos", "orcamento"];
 
@@ -142,7 +146,9 @@ function Pages({ page, month, go, onAdd }: { page: Page; month: string; go: (p: 
     <>
       {page === "painel" && <Painel month={month} go={go} onAdd={onAdd} />}
       {page === "lancamentos" && <Lancamentos month={month} onAdd={onAdd} go={go} />}
+      {page === "contas" && <Contas />}
       {page === "cartoes" && <Cartoes />}
+      {page === "retrospectiva" && <Retrospectiva />}
       {page === "fixos" && <Fixos />}
       {page === "orcamento" && <Orcamento month={month} />}
       {page === "metas" && <Metas />}

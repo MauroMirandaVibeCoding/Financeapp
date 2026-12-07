@@ -6,6 +6,7 @@ import { budgetStatus, inMonth, lastMonths, spendByCategory, totals } from "../l
 import { simulateDebts } from "../lib/debt";
 import { invoices } from "../lib/cards";
 import { upcoming, whenLabel } from "../lib/upcoming";
+import { KIND_LABEL, summaries } from "../lib/accounts";
 import { isMobile, useInstall } from "../lib/pwa";
 import { CategoryBars, MonthBars } from "../components/Charts";
 import { Icon } from "../components/Icons";
@@ -28,6 +29,8 @@ export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => v
   const savingsRate = t.receitas > 0 ? t.saldo / t.receitas : null;
   const now = today();
   const due = upcoming(data, 7, now);
+  const accs = summaries(data);
+  const worth = accs.reduce((sum, a) => sum + a.now, 0);
   const inst = useInstall();
   const [hideInstall, setHideInstall] = useState(() => {
     try {
@@ -137,6 +140,33 @@ export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => v
             <button className="icon-btn" onClick={dismissInstall} aria-label="Dispensar">
               <Icon name="close" size={18} />
             </button>
+          </div>
+        </section>
+      )}
+
+      {accs.length > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <h3>Suas contas</h3>
+            <button className="link" onClick={() => go("contas")}>
+              Ver contas
+            </button>
+          </div>
+          <div className="acc-strip">
+            {accs.map(({ account, now: bal }) => (
+              <div key={account.id}>
+                <span className="muted small">{account.name}</span>
+                <strong className={`num ${bal < 0 ? "neg" : ""}`}>{money(bal)}</strong>
+                <span className="muted small">{KIND_LABEL[account.kind]}</span>
+              </div>
+            ))}
+            {accs.length > 1 && (
+              <div className="acc-total">
+                <span className="small">Patrimônio</span>
+                <strong className="num">{money(worth)}</strong>
+                <span className="small">em {accs.length} contas</span>
+              </div>
+            )}
           </div>
         </section>
       )}

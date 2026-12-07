@@ -1,4 +1,4 @@
-import type { AppData, Budget, Card, CardPurchase, Category, Debt, Goal, Recurring, Transaction } from "../types";
+import type { Account, AppData, Budget, Card, CardPurchase, Category, Debt, Goal, Recurring, Transaction, Transfer } from "../types";
 import { emptyData } from "./defaults";
 import { supabase } from "./supabase";
 
@@ -58,6 +58,7 @@ const transactions = col<Transaction>({
     purchase_id: t.purchaseId ?? null,
     installment: t.installment ?? null,
     installments: t.installments ?? null,
+    account_id: t.accountId ?? null,
   }),
   fromRow: (r) => {
     const t: Transaction = {
@@ -73,6 +74,7 @@ const transactions = col<Transaction>({
     if (opt(r["purchase_id"])) t.purchaseId = opt(r["purchase_id"]);
     if (optNum(r["installment"]) !== undefined) t.installment = optNum(r["installment"]);
     if (optNum(r["installments"]) !== undefined) t.installments = optNum(r["installments"]);
+    if (opt(r["account_id"])) t.accountId = opt(r["account_id"]);
     return t;
   },
 });
@@ -134,6 +136,7 @@ const recurring = col<Recurring>({
     end_month: r.endMonth ?? null,
     last_month: r.lastMonth ?? null,
     active: r.active,
+    account_id: r.accountId ?? null,
   }),
   fromRow: (r) => {
     const x: Recurring = {
@@ -148,6 +151,7 @@ const recurring = col<Recurring>({
     };
     if (opt(r["end_month"])) x.endMonth = opt(r["end_month"]);
     if (opt(r["last_month"])) x.lastMonth = opt(r["last_month"]);
+    if (opt(r["account_id"])) x.accountId = opt(r["account_id"]);
     return x;
   },
 });
@@ -158,14 +162,25 @@ const cards = col<Card>({
   keyCol: "id",
   key: (c) => c.id,
   get: (d) => d.cards,
-  toRow: (c) => ({ id: c.id, name: c.name, limit_amount: c.limit, closing_day: c.closingDay, due_day: c.dueDay }),
-  fromRow: (r) => ({
-    id: str(r["id"]),
-    name: str(r["name"]),
-    limit: num(r["limit_amount"]),
-    closingDay: num(r["closing_day"]),
-    dueDay: num(r["due_day"]),
+  toRow: (c) => ({
+    id: c.id,
+    name: c.name,
+    limit_amount: c.limit,
+    closing_day: c.closingDay,
+    due_day: c.dueDay,
+    pay_account_id: c.payAccountId ?? null,
   }),
+  fromRow: (r) => {
+    const c: Card = {
+      id: str(r["id"]),
+      name: str(r["name"]),
+      limit: num(r["limit_amount"]),
+      closingDay: num(r["closing_day"]),
+      dueDay: num(r["due_day"]),
+    };
+    if (opt(r["pay_account_id"])) c.payAccountId = opt(r["pay_account_id"]);
+    return c;
+  },
 });
 
 const cardPurchases = col<CardPurchase>({
@@ -194,8 +209,52 @@ const cardPurchases = col<CardPurchase>({
   }),
 });
 
+const accounts = col<Account>({
+  table: "aurion_accounts",
+  conflict: "user_id,id",
+  keyCol: "id",
+  key: (a) => a.id,
+  get: (d) => d.accounts,
+  toRow: (a) => ({ id: a.id, name: a.name, kind: a.kind, initial_balance: a.initialBalance, archived: a.archived }),
+  fromRow: (r) => ({
+    id: str(r["id"]),
+    name: str(r["name"]),
+    kind: (["corrente", "poupanca", "investimento", "carteira"].includes(str(r["kind"])) ? str(r["kind"]) : "corrente") as Account["kind"],
+    initialBalance: num(r["initial_balance"]),
+    archived: r["archived"] === true,
+  }),
+});
+
+const transfers = col<Transfer>({
+  table: "aurion_transfers",
+  conflict: "user_id,id",
+  keyCol: "id",
+  key: (t) => t.id,
+  get: (d) => d.transfers,
+  toRow: (t) => ({ id: t.id, from_id: t.fromId, to_id: t.toId, amount: t.amount, date: t.date, description: t.description }),
+  fromRow: (r) => ({
+    id: str(r["id"]),
+    fromId: str(r["from_id"]),
+    toId: str(r["to_id"]),
+    amount: num(r["amount"]),
+    date: str(r["date"]),
+    description: str(r["description"]),
+  }),
+});
+
 // Ordem de envio e leitura
-const COLLECTIONS = [categories, cards, recurring, cardPurchases, transactions, budgets, goals, debts] as Collection<unknown>[];
+const COLLECTIONS = [
+  categories,
+  accounts,
+  cards,
+  recurring,
+  cardPurchases,
+  transactions,
+  transfers,
+  budgets,
+  goals,
+  debts,
+] as Collection<unknown>[];
 
 const PAGE = 1000;
 const CHUNK = 400;
@@ -226,7 +285,7 @@ export interface Remote {
 export async function fetchAll(userId: string): Promise<Remote> {
   const { data: settings, error } = await supabase
     .from("aurion_settings")
-    .select("debt_extra, debt_strategy, updated_at")
+    .select("debt_extra, debt_strategy, default_account_id, updated_at")
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;
@@ -241,6 +300,7 @@ export async function fetchAll(userId: string): Promise<Remote> {
   const s = settings as Row | null;
   out.debtExtra = s ? num(s["debt_extra"]) : 0;
   out.debtStrategy = s?.["debt_strategy"] === "bola-de-neve" ? "bola-de-neve" : "avalanche";
+  if (s && opt(s["default_account_id"])) out.defaultAccountId = opt(s["default_account_id"]);
   return { data: out, exists: !!s, settingsUpdatedAt: s ? str(s["updated_at"]) : null };
 }
 
@@ -253,15 +313,25 @@ function assign(out: AppData, c: Collection<unknown>, items: unknown[]) {
   else if (c === (recurring as Collection<unknown>)) out.recurring = items as Recurring[];
   else if (c === (cards as Collection<unknown>)) out.cards = items as Card[];
   else if (c === (cardPurchases as Collection<unknown>)) out.cardPurchases = items as CardPurchase[];
+  else if (c === (accounts as Collection<unknown>)) out.accounts = items as Account[];
+  else if (c === (transfers as Collection<unknown>)) out.transfers = items as Transfer[];
 }
 
 /** Envia só as diferenças entre `prev` (já salvo) e `next`. Com prev nulo, envia tudo. */
 export async function pushDiff(userId: string, prev: AppData | null, next: AppData): Promise<void> {
   // Configurações primeiro: a linha delas marca que o usuário já está nas tabelas
-  if (!prev || prev.debtExtra !== next.debtExtra || prev.debtStrategy !== next.debtStrategy) {
-    const { error } = await supabase
-      .from("aurion_settings")
-      .upsert({ user_id: userId, debt_extra: next.debtExtra, debt_strategy: next.debtStrategy });
+  if (
+    !prev ||
+    prev.debtExtra !== next.debtExtra ||
+    prev.debtStrategy !== next.debtStrategy ||
+    prev.defaultAccountId !== next.defaultAccountId
+  ) {
+    const { error } = await supabase.from("aurion_settings").upsert({
+      user_id: userId,
+      debt_extra: next.debtExtra,
+      debt_strategy: next.debtStrategy,
+      default_account_id: next.defaultAccountId ?? null,
+    });
     if (error) throw error;
   }
   for (const c of COLLECTIONS) {

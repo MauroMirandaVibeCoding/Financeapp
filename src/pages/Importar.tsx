@@ -5,6 +5,8 @@ import { dateLabel, money, parseMoney, uid } from "../lib/format";
 import { guessColumns, looksLikeHeader, parseCSV, parseDate, type ColumnGuess } from "../lib/csv";
 import { suggestCategory } from "../lib/defaults";
 import { Icon } from "../components/Icons";
+import { AccountSelect } from "../components/AccountSelect";
+import { defaultAccountId } from "../lib/accounts";
 
 type Patch = { [K in keyof Row]?: Row[K] | undefined };
 
@@ -28,6 +30,7 @@ export function Importar({ onDone }: { onDone: () => void }) {
   const [positiveIsExpense, setPositiveIsExpense] = useState(false);
   const [overrides, setOverrides] = useState<Record<number, Patch>>({});
   const [message, setMessage] = useState("");
+  const [accountId, setAccountId] = useState(() => defaultAccountId(data) ?? "");
 
   async function onFile(file: File) {
     const buf = await file.arrayBuffer();
@@ -102,6 +105,7 @@ export function Importar({ onDone }: { onDone: () => void }) {
       amount: r.amount,
       type: r.type,
       categoryId: r.categoryId,
+      ...(accountId ? { accountId } : {}),
     }));
     update((d) => ({ ...d, transactions: [...txs, ...d.transactions] }));
     setRaw([]);
@@ -147,6 +151,9 @@ export function Importar({ onDone }: { onDone: () => void }) {
                   </select>
                 </label>
               ))}
+            </div>
+            <div className="form">
+              <AccountSelect value={accountId} onChange={setAccountId} label="Importar para a conta" />
             </div>
             <label className="check">
               <input type="checkbox" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} />

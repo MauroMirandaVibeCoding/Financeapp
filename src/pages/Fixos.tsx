@@ -5,6 +5,7 @@ import { currentMonth, dateLabel, money, monthLabel, parseMoney, uid } from "../
 import { nextDate } from "../lib/recurring";
 import { Icon } from "../components/Icons";
 import { Modal } from "../components/Modal";
+import { AccountSelect } from "../components/AccountSelect";
 
 export function Fixos() {
   const { data, update } = useStore();
@@ -104,6 +105,7 @@ function RecurringForm({ initial, onClose }: { initial?: Recurring | undefined; 
   const [endMonth, setEndMonth] = useState(initial?.endMonth ?? "");
   const cats = data.categories.filter((c) => c.type === type);
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? cats[0]?.id ?? "");
+  const [accountId, setAccountId] = useState(initial?.accountId ?? "");
   const [error, setError] = useState("");
 
   function changeType(t: TxType) {
@@ -133,6 +135,7 @@ function RecurringForm({ initial, onClose }: { initial?: Recurring | undefined; 
       // Mudou o início para trás: volta a lançar a partir dele (sem duplicar meses existentes)
       lastMonth: startChanged && initial?.lastMonth && startMonth <= initial.lastMonth ? undefined : initial?.lastMonth,
       active: initial?.active ?? true,
+      accountId: accountId || undefined,
     };
     update((dd) => ({
       ...dd,
@@ -176,6 +179,7 @@ function RecurringForm({ initial, onClose }: { initial?: Recurring | undefined; 
             ))}
           </select>
         </label>
+        <AccountSelect value={accountId} onChange={setAccountId} allowEmpty />
         <div className="row2">
           <label>
             Começa em

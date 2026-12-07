@@ -3,6 +3,8 @@ import type { Transaction, TxType } from "../types";
 import { useStore } from "../lib/store";
 import { parseMoney, today, uid } from "../lib/format";
 import { Modal } from "./Modal";
+import { AccountSelect } from "./AccountSelect";
+import { defaultAccountId } from "../lib/accounts";
 
 export function TransactionForm({ initial, onClose }: { initial?: Transaction | undefined; onClose: () => void }) {
   const { data, update } = useStore();
@@ -12,6 +14,7 @@ export function TransactionForm({ initial, onClose }: { initial?: Transaction | 
   const [date, setDate] = useState(initial?.date ?? today());
   const cats = data.categories.filter((c) => c.type === type);
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? cats[0]?.id ?? "");
+  const [accountId, setAccountId] = useState(initial?.accountId ?? defaultAccountId(data) ?? "");
   const [error, setError] = useState("");
 
   function changeType(t: TxType) {
@@ -32,6 +35,8 @@ export function TransactionForm({ initial, onClose }: { initial?: Transaction | 
       description: description.trim() || (cats.find((c) => c.id === categoryId)?.name ?? ""),
       date,
       categoryId,
+      ...(initial?.recurringId ? { recurringId: initial.recurringId } : {}),
+      ...(accountId ? { accountId } : {}),
     };
     update((d) => ({
       ...d,
@@ -83,6 +88,7 @@ export function TransactionForm({ initial, onClose }: { initial?: Transaction | 
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
         </div>
+        <AccountSelect value={accountId} onChange={setAccountId} />
         {error && <p className="error">{error}</p>}
         <div className="actions">
           <button type="button" className="btn ghost" onClick={onClose}>

@@ -7,6 +7,7 @@ import { budgetStatus } from "../lib/summary";
 import { Progress } from "../components/Charts";
 import { Icon } from "../components/Icons";
 import { Modal } from "../components/Modal";
+import { AccountSelect } from "../components/AccountSelect";
 
 export function Cartoes() {
   const { data, update } = useStore();
@@ -199,6 +200,7 @@ function CardForm({ initial, onClose }: { initial?: Card | undefined; onClose: (
   const [limit, setLimit] = useState(initial ? String(initial.limit).replace(".", ",") : "");
   const [closing, setClosing] = useState(initial ? String(initial.closingDay) : "");
   const [due, setDue] = useState(initial ? String(initial.dueDay) : "");
+  const [payAccountId, setPay] = useState(initial?.payAccountId ?? "");
   const [error, setError] = useState("");
 
   function submit(e: FormEvent) {
@@ -209,7 +211,14 @@ function CardForm({ initial, onClose }: { initial?: Card | undefined; onClose: (
     if (!name.trim()) return setError("Dê um nome ao cartão.");
     if (!l || Number.isNaN(l)) return setError("Informe o limite.");
     if (!dayOk(c) || !dayOk(d)) return setError("Os dias de fechamento e vencimento vão de 1 a 31.");
-    const card: Card = { id: initial?.id ?? uid(), name: name.trim(), limit: l, closingDay: c, dueDay: d };
+    const card: Card = {
+      id: initial?.id ?? uid(),
+      name: name.trim(),
+      limit: l,
+      closingDay: c,
+      dueDay: d,
+      payAccountId: payAccountId || undefined,
+    };
     update((data) => upsertCard(data, card));
     onClose();
   }
@@ -235,6 +244,7 @@ function CardForm({ initial, onClose }: { initial?: Card | undefined; onClose: (
             <input inputMode="numeric" value={due} onChange={(e) => setDue(e.target.value)} placeholder="Ex.: 10" />
           </label>
         </div>
+        <AccountSelect value={payAccountId} onChange={setPay} label="Fatura paga pela conta" allowEmpty />
         <p className="small muted">Compras feitas a partir do dia do fechamento entram na fatura do mês seguinte.</p>
         {error && <p className="error">{error}</p>}
         <div className="actions">

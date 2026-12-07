@@ -18,6 +18,7 @@ function occurrence(r: Recurring, month: string): Transaction {
     type: r.type,
     categoryId: r.categoryId,
     recurringId: r.id,
+    ...(r.accountId ? { accountId: r.accountId } : {}),
   };
 }
 

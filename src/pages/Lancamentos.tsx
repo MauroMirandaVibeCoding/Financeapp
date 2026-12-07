@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Page, Transaction } from "../types";
 import { removePurchase } from "../lib/cards";
+import { accountOf, activeAccounts } from "../lib/accounts";
 import { useCategoryName, useStore } from "../lib/store";
 import { dateLabel, money } from "../lib/format";
 import { inMonth, totals } from "../lib/summary";
@@ -13,6 +14,8 @@ export function Lancamentos({ month, onAdd, go }: { month: string; onAdd: () => 
   const [type, setType] = useState<"todos" | "receita" | "despesa">("todos");
   const [cat, setCat] = useState("");
   const [q, setQ] = useState("");
+  const [acc, setAcc] = useState("");
+  const accounts = activeAccounts(data);
   const [editing, setEditing] = useState<Transaction | null>(null);
 
   const list = useMemo(() => {
@@ -20,9 +23,10 @@ export function Lancamentos({ month, onAdd, go }: { month: string; onAdd: () => 
     return inMonth(data.transactions, month)
       .filter((t) => type === "todos" || t.type === type)
       .filter((t) => !cat || t.categoryId === cat)
+      .filter((t) => !acc || accountOf(data, t) === acc)
       .filter((t) => !query || t.description.toLowerCase().includes(query))
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [data, month, type, cat, q]);
+  }, [data, month, type, cat, q, acc]);
 
   const t = totals(list);
   const groups = new Map<string, Transaction[]>();
@@ -63,6 +67,16 @@ export function Lancamentos({ month, onAdd, go }: { month: string; onAdd: () => 
             </option>
           ))}
         </select>
+        {accounts.length > 1 && (
+          <select value={acc} onChange={(e) => setAcc(e.target.value)} aria-label="Conta">
+            <option value="">Todas as contas</option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        )}
         <button className="btn primary" onClick={onAdd}>
           <Icon name="plus" size={18} /> Novo
         </button>
@@ -91,6 +105,9 @@ export function Lancamentos({ month, onAdd, go }: { month: string; onAdd: () => 
                       {catName(tx.categoryId)}
                       {tx.cardId && <span className="tag">{cardName(tx.cardId)}</span>}
                       {tx.recurringId && <span className="tag">Fixa</span>}
+                      {accounts.length > 1 && !tx.cardId && (
+                        <span className="tag">{data.accounts.find((a) => a.id === accountOf(data, tx))?.name}</span>
+                      )}
                     </span>
                   </div>
                   <span className={`num ${tx.type === "receita" ? "pos" : ""}`}>

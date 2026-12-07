@@ -22,6 +22,28 @@ export interface Transaction {
   purchaseId?: string | undefined;
   installment?: number | undefined;
   installments?: number | undefined;
+  /** Conta de onde sai ou para onde entra o dinheiro */
+  accountId?: string | undefined;
+}
+
+export type AccountKind = "corrente" | "poupanca" | "investimento" | "carteira";
+
+export interface Account {
+  id: string;
+  name: string;
+  kind: AccountKind;
+  /** Saldo antes do primeiro lançamento registrado */
+  initialBalance: number;
+  archived: boolean;
+}
+
+export interface Transfer {
+  id: string;
+  fromId: string;
+  toId: string;
+  amount: number;
+  date: string;
+  description: string;
 }
 
 /** Conta fixa: lançada sozinha todo mês */
@@ -40,6 +62,7 @@ export interface Recurring {
   /** Último mês já lançado, para não recriar o que foi apagado */
   lastMonth?: string | undefined;
   active: boolean;
+  accountId?: string | undefined;
 }
 
 export interface Card {
@@ -50,6 +73,8 @@ export interface Card {
   closingDay: number;
   /** Dia em que a fatura vence */
   dueDay: number;
+  /** Conta que paga a fatura */
+  payAccountId?: string | undefined;
 }
 
 export interface CardPurchase {
@@ -100,6 +125,9 @@ export interface AppData {
   recurring: Recurring[];
   cards: Card[];
   cardPurchases: CardPurchase[];
+  accounts: Account[];
+  transfers: Transfer[];
+  defaultAccountId?: string | undefined;
   debtExtra: number;
   debtStrategy: DebtStrategy;
 }
@@ -107,6 +135,7 @@ export interface AppData {
 export type Page =
   | "painel"
   | "lancamentos"
+  | "contas"
   | "cartoes"
   | "fixos"
   | "orcamento"
@@ -114,4 +143,5 @@ export type Page =
   | "dividas"
   | "importar"
   | "ajustes"
-  | "admin";
+  | "admin"
+  | "retrospectiva";

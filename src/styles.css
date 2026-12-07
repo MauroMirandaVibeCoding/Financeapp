@@ -295,6 +295,25 @@ button:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px;
 .install-banner .icon-btn { color: var(--vault-ink-2); }
 .install-banner .icon-btn:hover { background: var(--vault-2); color: var(--vault-ink); }
 
+.acc-icon { width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0; border: 1px solid var(--line); background: var(--surface-2); position: relative; }
+.acc-icon::after { content: ""; position: absolute; inset: 11px; border-radius: 50%; border: 2px solid var(--champagne); }
+.acc-poupanca::after { border-radius: 4px; }
+.acc-investimento::after { inset: 10px 9px; border-radius: 0; border-width: 0 0 2px 2px; }
+.acc-carteira::after { inset: 12px 9px; border-radius: 3px; }
+
+.acc-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.acc-strip > div { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); }
+.acc-strip strong { font-family: var(--display); font-size: 1.35rem; font-weight: 600; }
+.acc-strip .acc-total { background: var(--vault); color: var(--vault-ink); border-color: var(--vault); }
+.acc-strip .acc-total span { color: var(--vault-ink-2); }
+.acc-strip .acc-total strong { color: var(--champagne-hi); }
+
+.retro-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.retro-facts .card { gap: 4px; }
+.retro-top { list-style: none; margin: 0; padding: 0; }
+.retro-top li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.retro-top li:first-child { border-top: 0; }
+
 /* ---------- Importar ---------- */
 .dropzone {
   position: relative; display: grid; place-items: center; gap: 6px; padding: 30px; border: 1.5px dashed var(--line);
