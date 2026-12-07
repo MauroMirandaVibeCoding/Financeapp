@@ -258,6 +258,7 @@ button:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px;
 .budget-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
 .inline-input { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 0.86rem; }
 .inline-input input { width: 120px; text-align: right; }
+.inline-input select { padding: 6px 8px; }
 .goal-numbers strong { font-family: var(--display); font-size: 1.7rem; font-weight: 600; }
 .goals-mini li { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .debt-list { list-style: none; margin: 0; padding: 0; }
@@ -280,6 +281,19 @@ button:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px;
 .invoice-strip > div:first-child .muted { color: var(--vault-ink-2); }
 .day-badge { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; font-family: var(--display); font-size: 1.1rem; font-weight: 700; border: 1px solid var(--line); color: var(--gold-ink); }
 .tx-list li.paused { opacity: 0.55; }
+
+.due-list { list-style: none; margin: 0; padding: 0; }
+.due-list li { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.due-list li:first-child { border-top: 0; }
+.due-when { width: 78px; flex-shrink: 0; font-weight: 700; font-size: 0.84rem; color: var(--ink-2); }
+.due-list li.today .due-when { color: var(--neg); }
+.install-banner { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: var(--vault); color: var(--vault-ink); }
+.install-banner p { color: var(--vault-ink-2); }
+.install-banner > div:nth-child(2) { flex: 1; min-width: 0; }
+.install-actions { display: flex; align-items: center; gap: 4px; }
+.install-banner .btn.primary { background: var(--champagne); color: var(--vault); }
+.install-banner .icon-btn { color: var(--vault-ink-2); }
+.install-banner .icon-btn:hover { background: var(--vault-2); color: var(--vault-ink); }
 
 /* ---------- Importar ---------- */
 .dropzone {
@@ -378,7 +392,7 @@ button:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px;
   .nav-item.on::before { left: 30%; right: 30%; top: 0; bottom: auto; width: auto; height: 2px; border-radius: 0 0 2px 2px; }
   .nav-label { display: none; }
   .nav-short { display: inline; }
-  .topbar { padding: 18px 18px 8px; align-items: center; }
+  .topbar { padding: calc(18px + env(safe-area-inset-top)) 18px 8px; align-items: center; }
   .mobile-logo { display: block; border-radius: 8px; }
   h1 { font-size: 1.6rem; }
   .content { padding: 8px 16px 150px; }

@@ -1,16 +1,18 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { Page } from "../types";
 import { useStore } from "../lib/store";
 import { dateLabel, money, monthLabel, monthsUntil, today } from "../lib/format";
 import { budgetStatus, inMonth, lastMonths, spendByCategory, totals } from "../lib/summary";
 import { simulateDebts } from "../lib/debt";
 import { invoices } from "../lib/cards";
+import { upcoming, whenLabel } from "../lib/upcoming";
+import { isMobile, useInstall } from "../lib/pwa";
 import { CategoryBars, MonthBars } from "../components/Charts";
 import { Icon } from "../components/Icons";
 import { Guilloche } from "../components/Guilloche";
 
 export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => void; onAdd: () => void }) {
-  const { data } = useStore();
+  const { data, readOnly } = useStore();
   const t = useMemo(() => totals(inMonth(data.transactions, month)), [data, month]);
   const cats = useMemo(() => spendByCategory(data, month), [data, month]);
   const history = useMemo(() => lastMonths(data, month), [data, month]);
@@ -25,6 +27,24 @@ export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => v
   const plan = data.debts.length ? simulateDebts(data.debts, data.debtExtra, data.debtStrategy) : null;
   const savingsRate = t.receitas > 0 ? t.saldo / t.receitas : null;
   const now = today();
+  const due = upcoming(data, 7, now);
+  const inst = useInstall();
+  const [hideInstall, setHideInstall] = useState(() => {
+    try {
+      return localStorage.getItem("aurion:ocultar-instalar") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const showInstall = !readOnly && !hideInstall && isMobile() && !inst.installed && (inst.canPrompt || inst.needsIOSSteps);
+  function dismissInstall() {
+    setHideInstall(true);
+    try {
+      localStorage.setItem("aurion:ocultar-instalar", "1");
+    } catch {
+      /* ignora */
+    }
+  }
   const nextInvoices = data.cards
     .map((c) => ({ card: c, inv: invoices(data, c.id).find((i) => i.due >= now) }))
     .filter((x) => x.inv);
@@ -91,6 +111,48 @@ export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => v
               <li key={a.name}>
                 <span className={`badge ${a.status}`}>{a.status === "over" ? "Estourou" : "Perto do limite"}</span>{" "}
                 {a.name}: {money(a.spent)} de {money(a.limit)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {showInstall && (
+        <section className="install-banner">
+          <img src="/icon-192.png" alt="" width={44} height={44} className="mark" />
+          <div>
+            <strong>Tenha o Aurion na tela de início</strong>
+            <p className="small">
+              {inst.canPrompt
+                ? "Abre em tela cheia, como um aplicativo, e pode te avisar dos vencimentos."
+                : "Toque em Compartilhar e depois em \"Adicionar à Tela de Início\"."}
+            </p>
+          </div>
+          <div className="install-actions">
+            {inst.canPrompt && (
+              <button className="btn primary sm" onClick={() => inst.install()}>
+                Instalar
+              </button>
+            )}
+            <button className="icon-btn" onClick={dismissInstall} aria-label="Dispensar">
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {due.length > 0 && (
+        <section className="card">
+          <h3>Vence nos próximos 7 dias</h3>
+          <ul className="due-list">
+            {due.map((d) => (
+              <li key={`${d.date}-${d.title}`} className={d.date === now ? "today" : ""}>
+                <span className="due-when">{whenLabel(d.date, now)}</span>
+                <span className="tx-main">
+                  <span className="tx-desc">{d.title}</span>
+                  <span className="muted small">{d.kind === "fatura" ? "Fatura do cartão" : "Conta fixa"}, {dateLabel(d.date)}</span>
+                </span>
+                <strong className="num">{money(d.amount)}</strong>
               </li>
             ))}
           </ul>

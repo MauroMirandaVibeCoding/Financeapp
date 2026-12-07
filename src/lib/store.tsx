@@ -4,6 +4,7 @@ import { emptyData } from "./defaults";
 import { supabase } from "./supabase";
 import { applyRecurring } from "./recurring";
 import { fetchAll, fetchLegacy, pushDiff, type Remote } from "./sync";
+import { disablePush } from "./pwa";
 
 /** Dados da versão antiga (antes do login), guardados só no navegador */
 const LEGACY_KEY = "aurion:dados:v1";
@@ -54,6 +55,7 @@ interface Store {
   replace: (d: AppData) => void;
   sync: SyncStatus;
   email: string;
+  userId: string;
   signOut: () => Promise<void>;
   /** Visualização de outro usuário pelo administrador: nada é salvo */
   readOnly?: boolean;
@@ -214,6 +216,8 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
   const replace = useCallback((d: AppData) => setData(normalize(d)), []);
   const signOut = useCallback(async () => {
     if (dirty.current) await push(latest.current);
+    // Este aparelho deixa de receber lembretes da conta que saiu
+    await disablePush().catch(() => {});
     await supabase.auth.signOut();
   }, [push]);
 
@@ -226,7 +230,7 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
     );
   }
 
-  return <Ctx.Provider value={{ data, update, replace, sync, email, signOut }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ data, update, replace, sync, email, userId, signOut }}>{children}</Ctx.Provider>;
 }
 
 /** Mostra os dados de outro usuário sem permitir salvar (modo administrador) */

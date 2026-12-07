@@ -7,9 +7,10 @@ import { Icon } from "../components/Icons";
 import { Modal } from "../components/Modal";
 import { TermsModal } from "../components/Terms";
 import { supabase } from "../lib/supabase";
+import { AppSettings } from "../components/AppSettings";
 
 export function Ajustes() {
-  const { data, update, replace, email, signOut } = useStore();
+  const { data, update, replace, email, userId, signOut, readOnly } = useStore();
   const [name, setName] = useState("");
   const [type, setType] = useState<TxType>("despesa");
   const [msg, setMsg] = useState("");
@@ -115,6 +116,7 @@ export function Ajustes() {
           Termos de uso e privacidade
         </button>
       </section>
+      {!readOnly && <AppSettings userId={userId} />}
       <section className="card">
         <h3>Backup</h3>
         <p className="muted small">

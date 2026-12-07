@@ -5,6 +5,7 @@ import { StoreProvider } from "./lib/store";
 import App from "./App";
 import { Guilloche } from "./components/Guilloche";
 import { TERMS_VERSION, TermsModal, TermsText } from "./components/Terms";
+import { registerServiceWorker } from "./lib/pwa";
 
 export default function Root() {
   const [session, setSession] = useState<Session | null>(null);
@@ -12,6 +13,7 @@ export default function Root() {
   const [recovery, setRecovery] = useState(false);
 
   useEffect(() => {
+    registerServiceWorker();
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setLoading(false);
