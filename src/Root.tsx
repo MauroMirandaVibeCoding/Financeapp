@@ -4,6 +4,7 @@ import { supabase, translateError } from "./lib/supabase";
 import { StoreProvider } from "./lib/store";
 import App from "./App";
 import { Guilloche } from "./components/Guilloche";
+import { TERMS_VERSION, TermsModal, TermsText } from "./components/Terms";
 
 export default function Root() {
   const [session, setSession] = useState<Session | null>(null);
@@ -32,6 +33,7 @@ export default function Root() {
   }
   if (recovery && session) return <NewPassword onDone={() => setRecovery(false)} />;
   if (!session) return <AuthScreen />;
+  if (session.user.user_metadata?.["terms_version"] !== TERMS_VERSION) return <ConsentScreen />;
 
   return (
     <StoreProvider key={session.user.id} userId={session.user.id} email={session.user.email ?? ""}>
@@ -49,6 +51,8 @@ function AuthScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+  const [accepted, setAccepted] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
 
   function switchTo(m: Mode) {
     setMode(m);
@@ -62,6 +66,7 @@ function AuthScreen() {
     setInfo("");
     if (!email.trim()) return setError("Informe seu e-mail.");
     if (mode !== "esqueci" && password.length < 6) return setError("A senha precisa ter pelo menos 6 caracteres.");
+    if (mode === "criar" && !accepted) return setError("Para criar a conta, leia e aceite os termos de uso e privacidade.");
     setBusy(true);
     const redirect = window.location.origin;
     try {
@@ -72,7 +77,10 @@ function AuthScreen() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: redirect },
+          options: {
+            emailRedirectTo: redirect,
+            data: { terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() },
+          },
         });
         if (error) setError(translateError(error.message));
         else if (!data.session) {
@@ -120,6 +128,18 @@ function AuthScreen() {
               />
             </label>
           )}
+          {mode === "criar" && (
+            <label className="check consent">
+              <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+              <span>
+                Li e aceito os{" "}
+                <button type="button" className="link" onClick={() => setShowTerms(true)}>
+                  termos de uso e privacidade
+                </button>
+                , inclusive que o administrador pode visualizar meus dados.
+              </span>
+            </label>
+          )}
           {error && <p className="error">{error}</p>}
           {info && <p className="ok-msg">{info}</p>}
           <button className="btn primary full" disabled={busy}>
@@ -143,8 +163,12 @@ function AuthScreen() {
               Esqueci a senha
             </button>
           )}
+          <button className="link" onClick={() => setShowTerms(true)}>
+            Termos e privacidade
+          </button>
         </div>
       </div>
+      {showTerms && <TermsModal onClose={() => setShowTerms(false)} />}
     </div>
   );
 }
@@ -184,6 +208,50 @@ function NewPassword({ onDone }: { onDone: () => void }) {
             {busy ? "Salvando…" : "Salvar nova senha"}
           </button>
         </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Quem já tinha conta (ou quando os termos mudam) precisa aceitar antes de continuar */
+function ConsentScreen() {
+  const [accepted, setAccepted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function accept() {
+    if (!accepted) return setError("Marque a caixa para continuar.");
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({
+      data: { terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() },
+    });
+    setBusy(false);
+    if (error) setError(translateError(error.message));
+  }
+
+  return (
+    <div className="auth">
+      <Guilloche className="hero-guilloche" />
+      <div className="auth-card wide">
+        <div className="auth-panel">
+          <h2>Termos de uso e privacidade</h2>
+          <div className="terms-scroll">
+            <TermsText />
+          </div>
+          <label className="check consent">
+            <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+            <span>Li e aceito os termos, inclusive que o administrador pode visualizar meus dados.</span>
+          </label>
+          {error && <p className="error">{error}</p>}
+          <div className="actions">
+            <button className="btn ghost" onClick={() => supabase.auth.signOut()}>
+              Sair
+            </button>
+            <button className="btn primary" disabled={busy} onClick={accept}>
+              {busy ? "Salvando…" : "Aceitar e continuar"}
+            </button>
+          </div>
         </div>
       </div>
     </div>

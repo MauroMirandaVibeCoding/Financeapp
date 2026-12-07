@@ -54,6 +54,9 @@ export function emptyData(): AppData {
     budgets: [],
     goals: [],
     debts: [],
+    recurring: [],
+    cards: [],
+    cardPurchases: [],
     debtExtra: 0,
     debtStrategy: "avalanche",
   };

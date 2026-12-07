@@ -4,12 +4,17 @@ import { useStore } from "../lib/store";
 import { emptyData } from "../lib/defaults";
 import { today, uid } from "../lib/format";
 import { Icon } from "../components/Icons";
+import { Modal } from "../components/Modal";
+import { TermsModal } from "../components/Terms";
+import { supabase } from "../lib/supabase";
 
 export function Ajustes() {
   const { data, update, replace, email, signOut } = useStore();
   const [name, setName] = useState("");
   const [type, setType] = useState<TxType>("despesa");
   const [msg, setMsg] = useState("");
+  const [showTerms, setShowTerms] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   function addCategory(e: FormEvent) {
     e.preventDefault();
@@ -106,6 +111,9 @@ export function Ajustes() {
             Sair
           </button>
         </div>
+        <button className="link start" onClick={() => setShowTerms(true)}>
+          Termos de uso e privacidade
+        </button>
       </section>
       <section className="card">
         <h3>Backup</h3>
@@ -162,10 +170,77 @@ export function Ajustes() {
 
       <section className="card danger">
         <h3>Zona de perigo</h3>
-        <button className="btn danger" onClick={wipe}>
-          Apagar todos os dados
-        </button>
+        <div className="danger-row">
+          <div>
+            <strong>Apagar todos os dados</strong>
+            <p className="muted small">Zera lançamentos, metas, dívidas e cartões, mas mantém sua conta.</p>
+          </div>
+          <button className="btn ghost" onClick={wipe}>
+            Apagar dados
+          </button>
+        </div>
+        <div className="danger-row">
+          <div>
+            <strong>Excluir minha conta</strong>
+            <p className="muted small">Apaga sua conta e todos os seus dados de forma definitiva. Não dá para desfazer.</p>
+          </div>
+          <button className="btn danger" onClick={() => setDeleting(true)}>
+            Excluir conta
+          </button>
+        </div>
       </section>
+      {showTerms && <TermsModal onClose={() => setShowTerms(false)} />}
+      {deleting && <DeleteAccount email={email} onClose={() => setDeleting(false)} />}
     </div>
+  );
+}
+
+function DeleteAccount({ email, onClose }: { email: string; onClose: () => void }) {
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const ok = typed.trim().toUpperCase() === "EXCLUIR";
+
+  async function confirmDelete() {
+    if (!ok) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("aurion_delete_my_account");
+    if (error) {
+      setBusy(false);
+      setError("Não foi possível excluir a conta agora. Tente de novo em instantes.");
+      return;
+    }
+    try {
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith("aurion:"))
+        .forEach((k) => localStorage.removeItem(k));
+    } catch {
+      /* ignora */
+    }
+    await supabase.auth.signOut({ scope: "local" });
+  }
+
+  return (
+    <Modal title="Excluir minha conta" onClose={onClose}>
+      <div className="form">
+        <p>
+          A conta <strong>{email}</strong> e todos os dados dela serão apagados para sempre. Se quiser guardar uma cópia,
+          baixe o backup antes.
+        </p>
+        <label>
+          Para confirmar, digite EXCLUIR
+          <input value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus autoComplete="off" />
+        </label>
+        {error && <p className="error">{error}</p>}
+        <div className="actions">
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="button" className="btn danger" disabled={!ok || busy} onClick={confirmDelete}>
+            {busy ? "Excluindo…" : "Excluir definitivamente"}
+          </button>
+        </div>
+      </div>
+    </Modal>
   );
 }

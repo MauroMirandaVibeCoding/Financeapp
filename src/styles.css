@@ -266,6 +266,21 @@ button:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px;
 .cat-list { list-style: none; margin: 0; padding: 0; }
 .cat-list li { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); }
 
+/* ---------- Cartões e contas fixas ---------- */
+.tag { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); }
+.credit-card { border-left: 3px solid var(--champagne); }
+.cc-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cc-title h3 { font-family: var(--display); font-size: 1.35rem; font-weight: 600; }
+.cc-chip { width: 26px; height: 19px; border-radius: 4px; background: linear-gradient(135deg, var(--champagne-hi), var(--champagne) 55%, #9c7631); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
+.cc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+.cc-grid > div { display: grid; gap: 3px; }
+.invoice-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.invoice-strip > div { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.invoice-strip > div:first-child { background: var(--vault); color: var(--vault-ink); }
+.invoice-strip > div:first-child .muted { color: var(--vault-ink-2); }
+.day-badge { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; font-family: var(--display); font-size: 1.1rem; font-weight: 700; border: 1px solid var(--line); color: var(--gold-ink); }
+.tx-list li.paused { opacity: 0.55; }
+
 /* ---------- Importar ---------- */
 .dropzone {
   position: relative; display: grid; place-items: center; gap: 6px; padding: 30px; border: 1.5px dashed var(--line);
@@ -317,6 +332,22 @@ button:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px;
 .center-text { text-align: center; }
 .auth-links { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
 .auth-links .link { color: var(--champagne); text-decoration-color: rgba(201, 165, 92, 0.4); }
+
+.danger-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--line); }
+.danger-row:first-of-type { border-top: 0; padding-top: 0; }
+.danger-row .btn.danger { justify-self: auto; }
+.btn.danger:disabled { opacity: 0.45; cursor: not-allowed; }
+.link.start { justify-self: start; }
+
+/* ---------- Termos ---------- */
+.terms { display: grid; gap: 10px; font-size: 0.92rem; line-height: 1.6; max-width: 68ch; }
+.terms h3 { margin-top: 8px; font-size: 0.95rem; }
+.terms a { color: var(--gold-ink); }
+.terms-scroll { max-height: min(52vh, 460px); overflow: auto; padding-right: 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding-block: 12px; }
+.auth-card.wide { max-width: 620px; }
+.check.consent { align-items: flex-start; font-size: 0.88rem; color: var(--ink-2); font-weight: 500; line-height: 1.45; }
+.check.consent input { margin-top: 3px; flex-shrink: 0; }
+.check.consent .link { font-size: inherit; }
 
 /* ---------- Sincronização ---------- */
 .sync { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--ink-2); white-space: nowrap; }

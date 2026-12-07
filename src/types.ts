@@ -15,6 +15,53 @@ export interface Transaction {
   amount: number;
   type: TxType;
   categoryId: string;
+  /** Gerado por uma conta fixa */
+  recurringId?: string | undefined;
+  /** Parcela de uma compra no cartão */
+  cardId?: string | undefined;
+  purchaseId?: string | undefined;
+  installment?: number | undefined;
+  installments?: number | undefined;
+}
+
+/** Conta fixa: lançada sozinha todo mês */
+export interface Recurring {
+  id: string;
+  description: string;
+  amount: number;
+  type: TxType;
+  categoryId: string;
+  /** Dia do mês (1 a 31; em meses mais curtos usa o último dia) */
+  day: number;
+  /** Primeiro mês, AAAA-MM */
+  startMonth: string;
+  /** Último mês, AAAA-MM (opcional) */
+  endMonth?: string | undefined;
+  /** Último mês já lançado, para não recriar o que foi apagado */
+  lastMonth?: string | undefined;
+  active: boolean;
+}
+
+export interface Card {
+  id: string;
+  name: string;
+  limit: number;
+  /** Dia em que a fatura fecha */
+  closingDay: number;
+  /** Dia em que a fatura vence */
+  dueDay: number;
+}
+
+export interface CardPurchase {
+  id: string;
+  cardId: string;
+  description: string;
+  categoryId: string;
+  /** Valor total da compra */
+  total: number;
+  installments: number;
+  /** Data da compra, AAAA-MM-DD */
+  date: string;
 }
 
 export interface Budget {
@@ -50,6 +97,9 @@ export interface AppData {
   budgets: Budget[];
   goals: Goal[];
   debts: Debt[];
+  recurring: Recurring[];
+  cards: Card[];
+  cardPurchases: CardPurchase[];
   debtExtra: number;
   debtStrategy: DebtStrategy;
 }
@@ -57,6 +107,8 @@ export interface AppData {
 export type Page =
   | "painel"
   | "lancamentos"
+  | "cartoes"
+  | "fixos"
   | "orcamento"
   | "metas"
   | "dividas"

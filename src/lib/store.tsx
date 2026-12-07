@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { AppData } from "../types";
 import { emptyData } from "./defaults";
 import { supabase } from "./supabase";
+import { applyRecurring } from "./recurring";
 
 /** Dados da versão antiga (antes do login), guardados só no navegador */
 const LEGACY_KEY = "aurion:dados:v1";
@@ -38,6 +39,9 @@ export function normalize(input: unknown): AppData {
     budgets: Array.isArray(d.budgets) ? d.budgets : [],
     goals: Array.isArray(d.goals) ? d.goals : [],
     debts: Array.isArray(d.debts) ? d.debts : [],
+    recurring: Array.isArray(d.recurring) ? d.recurring : [],
+    cards: Array.isArray(d.cards) ? d.cards : [],
+    cardPurchases: Array.isArray(d.cardPurchases) ? d.cardPurchases : [],
     debtExtra: typeof d.debtExtra === "number" ? d.debtExtra : 0,
     debtStrategy: d.debtStrategy === "bola-de-neve" ? "bola-de-neve" : "avalanche",
   };
@@ -135,6 +139,13 @@ export function StoreProvider({ userId, email, children }: { userId: string; ema
   useEffect(() => {
     pull(true);
   }, [pull]);
+
+  // Lança as contas fixas que venceram (só no próprio usuário, nunca na visualização do admin)
+  useEffect(() => {
+    if (!ready) return;
+    const next = applyRecurring(data);
+    if (next !== data) setData(next);
+  }, [ready, data]);
 
   // Salva na nuvem (com atraso curto) sempre que os dados mudam
   useEffect(() => {

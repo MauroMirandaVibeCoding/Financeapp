@@ -1,9 +1,10 @@
 import { useMemo } from "react";
 import type { Page } from "../types";
 import { useStore } from "../lib/store";
-import { money, monthLabel, monthsUntil } from "../lib/format";
+import { dateLabel, money, monthLabel, monthsUntil, today } from "../lib/format";
 import { budgetStatus, inMonth, lastMonths, spendByCategory, totals } from "../lib/summary";
 import { simulateDebts } from "../lib/debt";
+import { invoices } from "../lib/cards";
 import { CategoryBars, MonthBars } from "../components/Charts";
 import { Icon } from "../components/Icons";
 import { Guilloche } from "../components/Guilloche";
@@ -23,8 +24,12 @@ export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => v
   const debtTotal = data.debts.reduce((s, d) => s + d.balance, 0);
   const plan = data.debts.length ? simulateDebts(data.debts, data.debtExtra, data.debtStrategy) : null;
   const savingsRate = t.receitas > 0 ? t.saldo / t.receitas : null;
+  const now = today();
+  const nextInvoices = data.cards
+    .map((c) => ({ card: c, inv: invoices(data, c.id).find((i) => i.due >= now) }))
+    .filter((x) => x.inv);
 
-  if (data.transactions.length === 0 && data.goals.length === 0 && data.debts.length === 0) {
+  if (data.transactions.length === 0 && data.goals.length === 0 && data.debts.length === 0 && data.cards.length === 0) {
     return (
       <div className="empty-hero">
         <Guilloche className="hero-guilloche" />
@@ -86,6 +91,28 @@ export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => v
               <li key={a.name}>
                 <span className={`badge ${a.status}`}>{a.status === "over" ? "Estourou" : "Perto do limite"}</span>{" "}
                 {a.name}: {money(a.spent)} de {money(a.limit)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {nextInvoices.length > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <h3>Próximas faturas</h3>
+            <button className="link" onClick={() => go("cartoes")}>
+              Ver cartões
+            </button>
+          </div>
+          <ul className="plain goals-mini">
+            {nextInvoices.map(({ card, inv }) => (
+              <li key={card.id}>
+                <strong>{card.name}</strong>
+                <span>
+                  <strong className="num">{money(inv!.total)}</strong>
+                  <span className="muted"> vence em {dateLabel(inv!.due)}</span>
+                </span>
               </li>
             ))}
           </ul>

@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
-import type { Transaction } from "../types";
+import type { Page, Transaction } from "../types";
+import { removePurchase } from "../lib/cards";
 import { useCategoryName, useStore } from "../lib/store";
 import { dateLabel, money } from "../lib/format";
 import { inMonth, totals } from "../lib/summary";
 import { Icon } from "../components/Icons";
 import { TransactionForm } from "../components/TransactionForm";
 
-export function Lancamentos({ month, onAdd }: { month: string; onAdd: () => void }) {
+export function Lancamentos({ month, onAdd, go }: { month: string; onAdd: () => void; go: (p: Page) => void }) {
   const { data, update } = useStore();
   const catName = useCategoryName();
   const [type, setType] = useState<"todos" | "receita" | "despesa">("todos");
@@ -27,10 +28,23 @@ export function Lancamentos({ month, onAdd }: { month: string; onAdd: () => void
   const groups = new Map<string, Transaction[]>();
   for (const tx of list) groups.set(tx.date, [...(groups.get(tx.date) ?? []), tx]);
 
-  function remove(id: string) {
-    if (!confirm("Excluir este lançamento?")) return;
-    update((d) => ({ ...d, transactions: d.transactions.filter((x) => x.id !== id) }));
+  function remove(tx: Transaction) {
+    if (tx.purchaseId) {
+      if (!confirm("Esta é uma parcela de compra no cartão. Excluir a compra inteira, com todas as parcelas?")) return;
+      const pid = tx.purchaseId;
+      update((d) => removePurchase(d, pid));
+      return;
+    }
+    if (!confirm(tx.recurringId ? "Excluir só o lançamento deste mês? A conta fixa continua nos próximos." : "Excluir este lançamento?")) return;
+    update((d) => ({ ...d, transactions: d.transactions.filter((x) => x.id !== tx.id) }));
   }
+
+  function edit(tx: Transaction) {
+    if (tx.purchaseId) go("cartoes");
+    else setEditing(tx);
+  }
+
+  const cardName = (id?: string) => data.cards.find((c) => c.id === id)?.name ?? "Cartão";
 
   return (
     <div className="stack">
@@ -73,16 +87,20 @@ export function Lancamentos({ month, onAdd }: { month: string; onAdd: () => void
                 <li key={tx.id}>
                   <div className="tx-main">
                     <span className="tx-desc">{tx.description}</span>
-                    <span className="muted small">{catName(tx.categoryId)}</span>
+                    <span className="muted small">
+                      {catName(tx.categoryId)}
+                      {tx.cardId && <span className="tag">{cardName(tx.cardId)}</span>}
+                      {tx.recurringId && <span className="tag">Fixa</span>}
+                    </span>
                   </div>
                   <span className={`num ${tx.type === "receita" ? "pos" : ""}`}>
                     {tx.type === "receita" ? "+" : "−"} {money(tx.amount)}
                   </span>
                   <div className="tx-actions">
-                    <button className="icon-btn" onClick={() => setEditing(tx)} aria-label="Editar">
+                    <button className="icon-btn" onClick={() => edit(tx)} aria-label={tx.purchaseId ? "Editar no cartão" : "Editar"}>
                       <Icon name="edit" size={18} />
                     </button>
-                    <button className="icon-btn" onClick={() => remove(tx.id)} aria-label="Excluir">
+                    <button className="icon-btn" onClick={() => remove(tx)} aria-label="Excluir">
                       <Icon name="trash" size={18} />
                     </button>
                   </div>

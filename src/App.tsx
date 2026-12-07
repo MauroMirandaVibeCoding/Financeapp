@@ -14,11 +14,15 @@ import { Metas } from "./pages/Metas";
 import { Dividas } from "./pages/Dividas";
 import { Importar } from "./pages/Importar";
 import { Ajustes } from "./pages/Ajustes";
+import { Cartoes } from "./pages/Cartoes";
+import { Fixos } from "./pages/Fixos";
 import { Admin, type ViewedUser } from "./pages/Admin";
 
 const NAV: { id: Page; label: string; short: string }[] = [
   { id: "painel", label: "Painel", short: "Painel" },
   { id: "lancamentos", label: "Lançamentos", short: "Lançam." },
+  { id: "cartoes", label: "Cartões", short: "Cartões" },
+  { id: "fixos", label: "Contas fixas", short: "Fixas" },
   { id: "orcamento", label: "Orçamento", short: "Orçam." },
   { id: "metas", label: "Metas", short: "Metas" },
   { id: "dividas", label: "Dívidas", short: "Dívidas" },
@@ -28,7 +32,7 @@ const NAV: { id: Page; label: string; short: string }[] = [
 ];
 
 /** Telas disponíveis ao ver os dados de outro usuário */
-const VIEW_PAGES: Page[] = ["painel", "lancamentos", "orcamento", "metas", "dividas"];
+const VIEW_PAGES: Page[] = ["painel", "lancamentos", "cartoes", "fixos", "orcamento", "metas", "dividas"];
 
 const WITH_MONTH: Page[] = ["painel", "lancamentos", "orcamento"];
 
@@ -123,7 +127,7 @@ export default function App() {
         </div>
       </main>
 
-      {!viewing && page !== "importar" && page !== "ajustes" && page !== "admin" && (
+      {!viewing && ["painel", "lancamentos", "orcamento"].includes(page) && (
         <button className="fab" onClick={() => setAdding(true)} aria-label="Novo lançamento">
           <Icon name="plus" size={26} />
         </button>
@@ -137,7 +141,9 @@ function Pages({ page, month, go, onAdd }: { page: Page; month: string; go: (p: 
   return (
     <>
       {page === "painel" && <Painel month={month} go={go} onAdd={onAdd} />}
-      {page === "lancamentos" && <Lancamentos month={month} onAdd={onAdd} />}
+      {page === "lancamentos" && <Lancamentos month={month} onAdd={onAdd} go={go} />}
+      {page === "cartoes" && <Cartoes />}
+      {page === "fixos" && <Fixos />}
       {page === "orcamento" && <Orcamento month={month} />}
       {page === "metas" && <Metas />}
       {page === "dividas" && <Dividas />}
