@@ -42,12 +42,22 @@ const VIEW_PAGES: Page[] = ["painel", "lancamentos", "contas", "previsao", "cart
 
 const WITH_MONTH: Page[] = ["painel", "lancamentos", "orcamento"];
 
+/** Celular: quatro atalhos fixos na barra e o resto na gaveta "Mais", em grupos */
+const MOBILE_BAR: Page[] = ["painel", "lancamentos", "cartoes", "previsao"];
+const DRAWER_GROUPS: { title: string; pages: Page[] }[] = [
+  { title: "Dinheiro", pages: ["contas", "fixos", "importar"] },
+  { title: "Planejamento", pages: ["orcamento", "metas", "dividas"] },
+  { title: "Análises", pages: ["retrospectiva"] },
+  { title: "App", pages: ["ajustes", "admin"] },
+];
+
 export default function App() {
   const { sync } = useStore();
   const [page, setPage] = useState<Page>("painel");
   const [month, setMonth] = useState(currentMonth());
   const [adding, setAdding] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [drawer, setDrawer] = useState(false);
   const [viewing, setViewing] = useState<ViewedUser | null>(null);
   const [hidden, setHidden] = useState(() => {
     try {
@@ -67,6 +77,13 @@ export default function App() {
     });
   }
   const title = NAV.find((n) => n.id === page)?.label ?? "";
+
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawer]);
 
   useEffect(() => {
     supabase.rpc("aurion_is_admin").then(({ data }: { data: boolean | null }) => setIsAdmin(data === true));
@@ -97,16 +114,66 @@ export default function App() {
           <img src="/favicon.svg" alt="" width={40} height={40} className="mark" />
           <span>Aurion</span>
         </div>
-        <nav>
+        <nav className="nav-desktop">
           {nav.map((n) => (
             <button key={n.id} className={page === n.id ? "nav-item on" : "nav-item"} onClick={() => go(n.id)}>
               <Icon name={n.id} />
               <span className="nav-label">{n.label}</span>
-              <span className="nav-short">{n.short}</span>
             </button>
           ))}
         </nav>
+        <nav className="nav-mobile" aria-label="Navegação">
+          {MOBILE_BAR.filter((id) => nav.some((n) => n.id === id)).map((id) => {
+            const n = NAV.find((x) => x.id === id)!;
+            return (
+              <button key={id} className={page === id && !drawer ? "nav-item on" : "nav-item"} onClick={() => go(id)}>
+                <Icon name={id} />
+                <span>{n.short}</span>
+              </button>
+            );
+          })}
+          <button
+            className={drawer || !MOBILE_BAR.includes(page) ? "nav-item on" : "nav-item"}
+            onClick={() => setDrawer(!drawer)}
+            aria-expanded={drawer}
+          >
+            <Icon name="mais" />
+            <span>{!drawer && !MOBILE_BAR.includes(page) ? NAV.find((n) => n.id === page)?.short : "Mais"}</span>
+          </button>
+        </nav>
       </aside>
+
+      {drawer && (
+        <div className="drawer-backdrop" onClick={(e) => e.target === e.currentTarget && setDrawer(false)}>
+          <div className="drawer" role="dialog" aria-modal="true" aria-label="Mais telas">
+            <div className="drawer-handle" aria-hidden="true" />
+            {DRAWER_GROUPS.map((g) => {
+              const items = g.pages.filter((id) => nav.some((n) => n.id === id));
+              if (!items.length) return null;
+              return (
+                <section key={g.title}>
+                  <h4>{g.title}</h4>
+                  <div className="drawer-grid">
+                    {items.map((id) => (
+                      <button
+                        key={id}
+                        className={page === id ? "drawer-item on" : "drawer-item"}
+                        onClick={() => {
+                          setDrawer(false);
+                          go(id);
+                        }}
+                      >
+                        <Icon name={id} size={22} />
+                        <span>{NAV.find((n) => n.id === id)?.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <main className="main">
         <header className="topbar">
