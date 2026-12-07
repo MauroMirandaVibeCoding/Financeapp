@@ -44,6 +44,8 @@ export interface Account {
   /** Saldo antes do primeiro lançamento registrado */
   initialBalance: number;
   archived: boolean;
+  /** Banco + número da conta no OFX, para reconhecer o extrato nas próximas importações */
+  ofxKey?: string | undefined;
 }
 
 export interface Transfer {

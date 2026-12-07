@@ -21,20 +21,6 @@ export function Previsao({ go }: { go: (p: Page) => void }) {
   const [horizon, setHorizon] = useState(90);
   const f = useMemo(() => forecast(data, horizon, accountId || undefined), [data, horizon, accountId]);
 
-  if (!accounts.length) {
-    return (
-      <div className="card">
-        <p className="muted">
-          A previsão parte do saldo de hoje. Cadastre suas contas com o valor que aparece no banco e o Aurion mostra como
-          ele vai ficar nos próximos meses, com faturas, parcelas e contas fixas.
-        </p>
-        <button className="btn primary start-self" onClick={() => go("contas")}>
-          <Icon name="plus" size={18} /> Cadastrar conta
-        </button>
-      </div>
-    );
-  }
-
   // Eventos agrupados por dia, com o saldo ao fim de cada dia
   const groups: { date: string; items: typeof f.events; balance: number }[] = [];
   for (const e of f.events) {
@@ -66,6 +52,19 @@ export function Previsao({ go }: { go: (p: Page) => void }) {
         </div>
       </div>
 
+      {f.estimated && (
+        <section className="card hint-card">
+          <p className="small">
+            Saldo de hoje <strong>estimado</strong> pela soma de tudo o que você já lançou. Para ele bater com o banco,
+            importe o extrato <strong>OFX</strong>: o Aurion cria a conta e usa o saldo que o banco informa, sem você digitar
+            nada.
+          </p>
+          <button className="link start-self" onClick={() => go("importar")}>
+            Importar extrato
+          </button>
+        </section>
+      )}
+
       {f.firstNegative && (
         <section className="card alert-card">
           <h3>
@@ -80,7 +79,7 @@ export function Previsao({ go }: { go: (p: Page) => void }) {
 
       <section className="tiles">
         <div className="tile">
-          <span className="tile-label">Hoje</span>
+          <span className="tile-label">{f.estimated ? "Hoje (estimado)" : "Hoje"}</span>
           <strong className={`tile-value ${f.start < 0 ? "neg" : ""}`}>{money(f.start)}</strong>
         </div>
         <div className="tile">

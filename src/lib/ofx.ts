@@ -14,7 +14,12 @@ export interface OfxStatement {
   account: string;
   isCard: boolean;
   entries: OfxEntry[];
+  /** Saldo informado pelo banco no fim do extrato */
+  ledger?: { balance: number; date: string } | undefined;
 }
+
+/** Identificador da conta do banco (para reconhecer o mesmo extrato depois) */
+export const ofxKey = (st: OfxStatement) => `${st.bank || "banco"}|${st.account || "conta"}`.toLowerCase();
 
 export const looksLikeOfx = (name: string, text: string) => /\.(ofx|qfx)$/i.test(name) || /<OFX>/i.test(text.slice(0, 4000));
 
@@ -65,7 +70,13 @@ export function parseOfx(text: string): OfxStatement {
     const fitid = tag(block, "FITID") || `${date}-${amount}-${i}`;
     entries.push({ fitid, date, amount, description });
   });
-  return { bank, account, isCard, entries };
+  const ledgerBlock = body.match(/<LEDGERBAL>([\s\S]*?)(<\/LEDGERBAL>|<AVAILBAL>|<\/STMTRS>|<\/CCSTMTRS>)/i)?.[1] ?? "";
+  const balRaw = tag(ledgerBlock, "BALAMT");
+  const balDate = parseDate(tag(ledgerBlock, "DTASOF"));
+  const balance = balRaw ? parseAmount(balRaw) : NaN;
+  const lastEntry = entries.reduce<string | null>((m, e) => (!m || e.date > m ? e.date : m), null);
+  const ledger = Number.isFinite(balance) && (balDate || lastEntry) ? { balance, date: (balDate ?? lastEntry)! } : undefined;
+  return { bank, account, isCard, entries, ledger };
 }
 
 /** Id estável do lançamento importado, para reconhecer o mesmo item numa nova importação */

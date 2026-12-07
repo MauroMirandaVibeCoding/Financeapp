@@ -118,7 +118,7 @@ const TOPICS: Topic[] = [
     id: "previsao",
     title: "Previsão",
     page: "previsao",
-    text: "previsão saldo futuro 30 60 90 dias menor saldo negativo gráfico agendado",
+    text: "previsão saldo futuro 30 60 90 dias menor saldo negativo gráfico agendado automático estimado",
     body: (
       <>
         <p>
@@ -129,7 +129,10 @@ const TOPICS: Topic[] = [
           O ponto dourado no gráfico marca o <strong>menor saldo</strong> do período. Se em algum dia o saldo ficar
           negativo, aparece um aviso com a data, para você se antecipar.
         </p>
-        <p>Precisa de pelo menos uma conta cadastrada, porque parte do saldo de hoje.</p>
+        <p>
+          Funciona sozinha: sem contas cadastradas, o saldo de hoje é estimado por tudo o que você já lançou. Ao importar um
+          extrato OFX, o Aurion cria a conta do banco e passa a usar o saldo real informado por ele.
+        </p>
       </>
     ),
   },
@@ -177,7 +180,7 @@ const TOPICS: Topic[] = [
     id: "importar",
     title: "Importar extrato",
     page: "importar",
-    text: "importar extrato ofx csv banco arquivo duplicado repetido criar regra categoria fatura",
+    text: "importar extrato ofx csv banco arquivo duplicado repetido criar regra categoria fatura saldo automático conta",
     body: (
       <>
         <p>
@@ -186,6 +189,10 @@ const TOPICS: Topic[] = [
         </p>
         <p>
           Lançamentos que já existem vêm <strong>desmarcados</strong>, então importar o mesmo arquivo de novo não duplica.
+        </p>
+        <p>
+          No OFX da conta, o Aurion reconhece o banco: na primeira vez cria a conta sozinho, nas próximas usa a mesma. Ele
+          também acerta o saldo da conta com o valor que o banco informa no extrato, então você não precisa digitar saldo.
         </p>
         <p>
           Se você trocar a categoria de uma linha, aparece <strong>Criar regra</strong>: a partir daí, descrições parecidas

@@ -1,15 +1,18 @@
 import { useMemo, useState } from "react";
-import type { Transaction, TxType } from "../types";
+import type { AppData, Transaction, TxType } from "../types";
 import { useStore } from "../lib/store";
 import { dateLabel, money, parseMoney, uid } from "../lib/format";
 import { guessColumns, looksLikeHeader, parseCSV, parseDate, type ColumnGuess } from "../lib/csv";
-import { categorize, patternFrom } from "../lib/rules";
-import { looksLikeOfx, ofxId, parseOfx } from "../lib/ofx";
+import { categorize, norm, patternFrom } from "../lib/rules";
+import { looksLikeOfx, ofxId, ofxKey, parseOfx } from "../lib/ofx";
+import { activeAccounts, defaultAccountId, initialFor } from "../lib/accounts";
 import { Icon } from "../components/Icons";
 import { AccountSelect } from "../components/AccountSelect";
-import { defaultAccountId } from "../lib/accounts";
 
 type Patch = { [K in keyof Row]?: Row[K] | undefined };
+
+/** Valor do seletor para "criar uma conta nova com o nome do banco" */
+const NEW = "__nova__";
 
 interface Row {
   key: number;
@@ -35,7 +38,13 @@ export function Importar({ onDone }: { onDone: () => void }) {
   const [positiveIsExpense, setPositiveIsExpense] = useState(false);
   const [overrides, setOverrides] = useState<Record<number, Patch>>({});
   const [message, setMessage] = useState("");
-  const [ofx, setOfx] = useState<{ bank: string; isCard: boolean } | null>(null);
+  const [ofx, setOfx] = useState<{
+    bank: string;
+    isCard: boolean;
+    key: string;
+    ledger?: { balance: number; date: string } | undefined;
+  } | null>(null);
+  const [syncBalance, setSyncBalance] = useState(true);
   const [accountId, setAccountId] = useState(() => defaultAccountId(data) ?? "");
 
   async function onFile(file: File) {
@@ -53,7 +62,15 @@ export function Importar({ onDone }: { onDone: () => void }) {
       setHasHeader(true);
       setCols({ date: 0, description: 1, amount: 2 });
       setPositiveIsExpense(false);
-      setOfx({ bank: st.bank, isCard: st.isCard });
+      const key = ofxKey(st);
+      setOfx({ bank: st.bank, isCard: st.isCard, key, ledger: st.ledger });
+      setSyncBalance(true);
+      // Reconhece a conta: pelo extrato importado antes, pelo nome do banco ou cria uma nova
+      const accs = activeAccounts(data);
+      const byKey = accs.find((a) => a.ofxKey === key);
+      const bankWord = norm(st.bank).split(" ").find((w) => w.length > 2 && w !== "banco") ?? "";
+      const byName = bankWord ? accs.find((a) => norm(a.name).includes(bankWord)) : undefined;
+      setAccountId(byKey?.id ?? byName?.id ?? (st.isCard ? (defaultAccountId(data) ?? NEW) : NEW));
       setFileName(file.name);
       setOverrides({});
       setMessage("");
@@ -144,6 +161,8 @@ export function Importar({ onDone }: { onDone: () => void }) {
   }
 
   function doImport() {
+    const newId = uid();
+    const target = accountId === NEW ? newId : accountId;
     const txs: Transaction[] = selected.map((r) => ({
       id: r.externalId ?? uid(),
       date: r.date,
@@ -151,13 +170,36 @@ export function Importar({ onDone }: { onDone: () => void }) {
       amount: r.amount,
       type: r.type,
       categoryId: r.categoryId,
-      ...(accountId ? { accountId } : {}),
+      ...(target ? { accountId: target } : {}),
     }));
-    update((d) => ({ ...d, transactions: [...txs, ...d.transactions] }));
+    const willSync = !!(ofx?.ledger && !ofx.isCard && syncBalance && target);
+    const balanceMsg = willSync ? ` Saldo da conta acertado com o do banco: ${money(ofx!.ledger!.balance)}.` : "";
+    update((d) => {
+      let next: AppData = { ...d, transactions: [...txs, ...d.transactions] };
+      if (ofx && accountId === NEW) {
+        const first = !d.accounts.some((a) => !a.archived);
+        next = {
+          ...next,
+          accounts: [
+            ...next.accounts,
+            { id: newId, name: ofx.bank || "Conta do banco", kind: "corrente", initialBalance: 0, archived: false, ofxKey: ofx.key },
+          ],
+          defaultAccountId: first ? newId : next.defaultAccountId,
+        };
+      } else if (ofx && !ofx.isCard && target) {
+        next = { ...next, accounts: next.accounts.map((a) => (a.id === target && !a.ofxKey ? { ...a, ofxKey: ofx.key } : a)) };
+      }
+      // O saldo da conta passa a bater com o que o banco informou no extrato
+      if (willSync && ofx?.ledger) {
+        const initialBalance = initialFor(next, target, ofx.ledger.balance, ofx.ledger.date);
+        next = { ...next, accounts: next.accounts.map((a) => (a.id === target ? { ...a, initialBalance } : a)) };
+      }
+      return next;
+    });
     setRaw([]);
     setOfx(null);
     setFileName("");
-    setMessage(`${txs.length} lançamentos importados.`);
+    setMessage(`${txs.length} lançamentos importados.${balanceMsg}`);
     onDone();
   }
 
@@ -193,8 +235,24 @@ export function Importar({ onDone }: { onDone: () => void }) {
                 {ofx.isCard ? " Este arquivo é de cartão: se você já lança as compras na tela Cartões, desmarque-as aqui para não contar duas vezes." : ""}
               </p>
               <div className="form">
-                <AccountSelect value={accountId} onChange={setAccountId} label="Importar para a conta" />
+                <label>
+                  Importar para a conta
+                  <select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+                    {activeAccounts(data).map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                    <option value={NEW}>Nova conta: {ofx.bank || "Conta do banco"}</option>
+                  </select>
+                </label>
               </div>
+              {ofx.ledger && !ofx.isCard && (
+                <label className="check">
+                  <input type="checkbox" checked={syncBalance} onChange={(e) => setSyncBalance(e.target.checked)} />
+                  Usar o saldo informado pelo banco: <strong>{money(ofx.ledger.balance)}</strong> em {dateLabel(ofx.ledger.date)}
+                </label>
+              )}
             </section>
           ) : (
           <section className="card">

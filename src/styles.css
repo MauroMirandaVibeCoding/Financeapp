@@ -370,6 +370,8 @@ button:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px;
 .help-body ul, .help-body ol { padding-left: 20px; display: grid; gap: 6px; }
 .help-body .link { justify-self: start; }
 
+.hint-card { background: var(--gold-soft); border-color: color-mix(in srgb, var(--champagne) 45%, var(--line)); gap: 6px; }
+
 /* ---------- Importar ---------- */
 .dropzone {
   position: relative; display: grid; place-items: center; gap: 6px; padding: 30px; border: 1.5px dashed var(--line);

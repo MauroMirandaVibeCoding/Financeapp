@@ -216,14 +216,25 @@ const accounts = col<Account>({
   keyCol: "id",
   key: (a) => a.id,
   get: (d) => d.accounts,
-  toRow: (a) => ({ id: a.id, name: a.name, kind: a.kind, initial_balance: a.initialBalance, archived: a.archived }),
-  fromRow: (r) => ({
-    id: str(r["id"]),
-    name: str(r["name"]),
-    kind: (["corrente", "poupanca", "investimento", "carteira"].includes(str(r["kind"])) ? str(r["kind"]) : "corrente") as Account["kind"],
-    initialBalance: num(r["initial_balance"]),
-    archived: r["archived"] === true,
+  toRow: (a) => ({
+    id: a.id,
+    name: a.name,
+    kind: a.kind,
+    initial_balance: a.initialBalance,
+    archived: a.archived,
+    ofx_key: a.ofxKey ?? null,
   }),
+  fromRow: (r) => {
+    const a: Account = {
+      id: str(r["id"]),
+      name: str(r["name"]),
+      kind: (["corrente", "poupanca", "investimento", "carteira"].includes(str(r["kind"])) ? str(r["kind"]) : "corrente") as Account["kind"],
+      initialBalance: num(r["initial_balance"]),
+      archived: r["archived"] === true,
+    };
+    if (opt(r["ofx_key"])) a.ofxKey = opt(r["ofx_key"]);
+    return a;
+  },
 });
 
 const transfers = col<Transfer>({

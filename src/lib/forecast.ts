@@ -23,6 +23,8 @@ export interface Forecast {
   min: ForecastDay;
   end: ForecastDay;
   firstNegative?: ForecastDay | undefined;
+  /** true quando não há contas e o saldo de hoje foi estimado pelos lançamentos */
+  estimated: boolean;
 }
 
 export function plusDays(iso: string, n: number): string {
@@ -38,8 +40,17 @@ export function plusDays(iso: string, n: number): string {
 export function forecast(data: AppData, horizon = 90, accountId?: string, now = today()): Forecast {
   const end = plusDays(now, horizon);
   const accounts = activeAccounts(data);
-  const inScope = (id: string | undefined) => (accountId ? id === accountId : !!id && accounts.some((a) => a.id === id));
-  const start = Math.round((accountId ? balance(data, accountId, now) : accounts.reduce((s, a) => s + balance(data, a.id, now), 0)) * 100) / 100;
+  // Sem contas cadastradas, a previsão usa todos os lançamentos e estima o saldo pelo que já entrou e saiu
+  const estimated = accounts.length === 0;
+  const inScope = (id: string | undefined) =>
+    estimated ? true : accountId ? id === accountId : !!id && accounts.some((a) => a.id === id);
+  const start = Math.round(
+    (estimated
+      ? data.transactions.filter((t) => t.date <= now).reduce((s, t) => s + (t.type === "receita" ? t.amount : -t.amount), 0)
+      : accountId
+        ? balance(data, accountId, now)
+        : accounts.reduce((s, a) => s + balance(data, a.id, now), 0)) * 100,
+  ) / 100;
   const events: ForecastEvent[] = [];
 
   for (const t of data.transactions) {
@@ -98,5 +109,6 @@ export function forecast(data: AppData, horizon = 90, accountId?: string, now = 
     min,
     end: days[days.length - 1] ?? first,
     firstNegative: days.find((d) => d.balance < 0),
+    estimated,
   };
 }
