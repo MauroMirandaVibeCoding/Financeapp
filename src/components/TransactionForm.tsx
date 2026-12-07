@@ -5,6 +5,7 @@ import { parseMoney, today, uid } from "../lib/format";
 import { Modal } from "./Modal";
 import { AccountSelect } from "./AccountSelect";
 import { defaultAccountId } from "../lib/accounts";
+import { categorize } from "../lib/rules";
 
 export function TransactionForm({ initial, onClose }: { initial?: Transaction | undefined; onClose: () => void }) {
   const { data, update } = useStore();
@@ -14,6 +15,7 @@ export function TransactionForm({ initial, onClose }: { initial?: Transaction | 
   const [date, setDate] = useState(initial?.date ?? today());
   const cats = data.categories.filter((c) => c.type === type);
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? cats[0]?.id ?? "");
+  const [catTouched, setCatTouched] = useState(!!initial);
   const [accountId, setAccountId] = useState(initial?.accountId ?? defaultAccountId(data) ?? "");
   const [error, setError] = useState("");
 
@@ -70,12 +72,25 @@ export function TransactionForm({ initial, onClose }: { initial?: Transaction | 
         </label>
         <label>
           Descrição
-          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ex.: mercado do mês" />
+          <input
+            value={description}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              if (!catTouched && e.target.value.trim().length >= 3) setCategoryId(categorize(data, e.target.value, type));
+            }}
+            placeholder="Ex.: mercado do mês"
+          />
         </label>
         <div className="row2">
           <label>
             Categoria
-            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            <select
+              value={categoryId}
+              onChange={(e) => {
+                setCategoryId(e.target.value);
+                setCatTouched(true);
+              }}
+            >
               {cats.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}

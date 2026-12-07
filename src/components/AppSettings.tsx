@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { disablePush, enablePush, pushState, sendTestPush, useInstall, type PushState } from "../lib/pwa";
+import { disableLock, enableLock, lockAvailable, lockEnabled } from "../lib/lock";
 
 const PUSH_TEXT: Record<PushState, string> = {
   indisponivel: "Este navegador não recebe notificações. No celular, use o app instalado.",
@@ -10,15 +11,18 @@ const PUSH_TEXT: Record<PushState, string> = {
   ligado: "Lembretes ligados neste aparelho. O aviso chega às 8h, antes de cada vencimento.",
 };
 
-export function AppSettings({ userId }: { userId: string }) {
+export function AppSettings({ userId, email }: { userId: string; email: string }) {
   const inst = useInstall();
   const [state, setState] = useState<PushState | null>(null);
   const [days, setDays] = useState(2);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [canLock, setCanLock] = useState(false);
+  const [lockOn, setLockOn] = useState(() => lockEnabled(userId));
 
   useEffect(() => {
     pushState().then(setState);
+    lockAvailable().then(setCanLock);
     supabase
       .from("aurion_settings")
       .select("reminder_days")
@@ -45,6 +49,21 @@ export function AppSettings({ userId }: { userId: string }) {
     }
     setState(await pushState());
     setBusy(false);
+  }
+
+  async function toggleLock() {
+    setMsg(null);
+    if (lockOn) {
+      disableLock(userId);
+      setLockOn(false);
+      setMsg({ ok: true, text: "Bloqueio desligado neste aparelho." });
+      return;
+    }
+    const r = await enableLock(userId, email);
+    if (r.ok) {
+      setLockOn(true);
+      setMsg({ ok: true, text: "Bloqueio ligado. O Aurion vai pedir a biometria ao abrir e depois de 2 minutos fora do app." });
+    } else setMsg({ ok: false, text: r.message ?? "Não foi possível ligar o bloqueio." });
   }
 
   async function changeDays(v: number) {
@@ -79,6 +98,24 @@ export function AppSettings({ userId }: { userId: string }) {
         {inst.canPrompt && (
           <button className="btn primary" onClick={() => inst.install()}>
             Instalar o Aurion
+          </button>
+        )}
+      </div>
+
+      <div className="danger-row">
+        <div>
+          <strong>Bloqueio com digital ou rosto</strong>
+          <p className="muted small">
+            {canLock
+              ? lockOn
+                ? "Ligado neste aparelho: o Aurion pede a biometria ao abrir e depois de 2 minutos fora do app."
+                : "Ao abrir o Aurion, ele pede a digital, o rosto ou o PIN do aparelho, como um app de banco."
+              : "Disponível no app instalado em celulares e computadores com digital, rosto ou PIN."}
+          </p>
+        </div>
+        {canLock && (
+          <button className={`btn ${lockOn ? "ghost" : "primary"}`} onClick={toggleLock}>
+            {lockOn ? "Desligar" : "Ligar bloqueio"}
           </button>
         )}
       </div>

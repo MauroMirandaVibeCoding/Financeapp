@@ -16,6 +16,7 @@ import { Importar } from "./pages/Importar";
 import { Ajustes } from "./pages/Ajustes";
 import { Cartoes } from "./pages/Cartoes";
 import { Contas } from "./pages/Contas";
+import { Previsao } from "./pages/Previsao";
 import { Retrospectiva } from "./pages/Retrospectiva";
 import { Fixos } from "./pages/Fixos";
 import { Admin, type ViewedUser } from "./pages/Admin";
@@ -24,6 +25,7 @@ const NAV: { id: Page; label: string; short: string }[] = [
   { id: "painel", label: "Painel", short: "Painel" },
   { id: "lancamentos", label: "Lançamentos", short: "Lançam." },
   { id: "contas", label: "Contas", short: "Contas" },
+  { id: "previsao", label: "Previsão", short: "Previsão" },
   { id: "cartoes", label: "Cartões", short: "Cartões" },
   { id: "fixos", label: "Contas fixas", short: "Fixas" },
   { id: "orcamento", label: "Orçamento", short: "Orçam." },
@@ -36,7 +38,7 @@ const NAV: { id: Page; label: string; short: string }[] = [
 ];
 
 /** Telas disponíveis ao ver os dados de outro usuário */
-const VIEW_PAGES: Page[] = ["painel", "lancamentos", "contas", "cartoes", "fixos", "orcamento", "metas", "dividas", "retrospectiva"];
+const VIEW_PAGES: Page[] = ["painel", "lancamentos", "contas", "previsao", "cartoes", "fixos", "orcamento", "metas", "dividas", "retrospectiva"];
 
 const WITH_MONTH: Page[] = ["painel", "lancamentos", "orcamento"];
 
@@ -47,6 +49,23 @@ export default function App() {
   const [adding, setAdding] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [viewing, setViewing] = useState<ViewedUser | null>(null);
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem("aurion:ocultar-valores") === "1";
+    } catch {
+      return false;
+    }
+  });
+  function toggleHidden() {
+    setHidden((h) => {
+      try {
+        localStorage.setItem("aurion:ocultar-valores", h ? "0" : "1");
+      } catch {
+        /* ignora */
+      }
+      return !h;
+    });
+  }
   const title = NAV.find((n) => n.id === page)?.label ?? "";
 
   useEffect(() => {
@@ -72,7 +91,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className={hidden ? "app hide-values" : "app"}>
       <aside className="sidebar">
         <div className="brand">
           <img src="/favicon.svg" alt="" width={40} height={40} className="mark" />
@@ -97,6 +116,15 @@ export default function App() {
           </div>
           <div className="topbar-right">
             <SyncBadge status={sync} />
+            <button
+              className="icon-btn eye-btn"
+              onClick={toggleHidden}
+              aria-pressed={hidden}
+              aria-label={hidden ? "Mostrar valores" : "Ocultar valores"}
+              title={hidden ? "Mostrar valores" : "Ocultar valores"}
+            >
+              <Icon name={hidden ? "eyeOff" : "eye"} size={20} />
+            </button>
             {WITH_MONTH.includes(page) && <MonthPicker value={month} onChange={setMonth} />}
           </div>
         </header>
@@ -147,6 +175,7 @@ function Pages({ page, month, go, onAdd }: { page: Page; month: string; go: (p: 
       {page === "painel" && <Painel month={month} go={go} onAdd={onAdd} />}
       {page === "lancamentos" && <Lancamentos month={month} onAdd={onAdd} go={go} />}
       {page === "contas" && <Contas />}
+      {page === "previsao" && <Previsao go={go} />}
       {page === "cartoes" && <Cartoes />}
       {page === "retrospectiva" && <Retrospectiva />}
       {page === "fixos" && <Fixos />}

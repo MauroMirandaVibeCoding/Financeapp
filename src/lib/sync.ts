@@ -1,4 +1,4 @@
-import type { Account, AppData, Budget, Card, CardPurchase, Category, Debt, Goal, Recurring, Transaction, Transfer } from "../types";
+import type { Account, AppData, CategoryRule, Budget, Card, CardPurchase, Category, Debt, Goal, Recurring, Transaction, Transfer } from "../types";
 import { emptyData } from "./defaults";
 import { supabase } from "./supabase";
 
@@ -242,9 +242,25 @@ const transfers = col<Transfer>({
   }),
 });
 
+const rules = col<CategoryRule>({
+  table: "aurion_category_rules",
+  conflict: "user_id,id",
+  keyCol: "id",
+  key: (r) => r.id,
+  get: (d) => d.rules,
+  toRow: (r) => ({ id: r.id, pattern: r.pattern, category_id: r.categoryId, type: r.type ?? null }),
+  fromRow: (r) => {
+    const x: CategoryRule = { id: str(r["id"]), pattern: str(r["pattern"]), categoryId: str(r["category_id"]) };
+    const t = opt(r["type"]);
+    if (t === "receita" || t === "despesa") x.type = t;
+    return x;
+  },
+});
+
 // Ordem de envio e leitura
 const COLLECTIONS = [
   categories,
+  rules,
   accounts,
   cards,
   recurring,
@@ -315,6 +331,7 @@ function assign(out: AppData, c: Collection<unknown>, items: unknown[]) {
   else if (c === (cardPurchases as Collection<unknown>)) out.cardPurchases = items as CardPurchase[];
   else if (c === (accounts as Collection<unknown>)) out.accounts = items as Account[];
   else if (c === (transfers as Collection<unknown>)) out.transfers = items as Transfer[];
+  else if (c === (rules as Collection<unknown>)) out.rules = items as CategoryRule[];
 }
 
 /** Envia só as diferenças entre `prev` (já salvo) e `next`. Com prev nulo, envia tudo. */

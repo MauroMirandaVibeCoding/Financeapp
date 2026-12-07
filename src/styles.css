@@ -220,6 +220,12 @@ button:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px;
 .chart .hit { fill: transparent; cursor: pointer; }
 .chart .hit.on { fill: var(--surface-2); }
 .bar.s1 { fill: var(--series-1); }
+.chart .line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; }
+.chart .line-area { fill: color-mix(in srgb, var(--series-1) 10%, transparent); }
+.chart .zero-line { stroke: var(--neg); stroke-width: 1; stroke-dasharray: 4 3; }
+.chart .crosshair { stroke: var(--axis); stroke-width: 1; }
+.chart .hover-dot { fill: var(--series-1); stroke: var(--surface); stroke-width: 2; }
+.chart .min-dot { fill: var(--surface); stroke: var(--series-2); stroke-width: 2.5; }
 .bar.s2 { fill: var(--series-2); }
 .legend { display: flex; gap: 16px; font-size: 0.82rem; color: var(--ink-2); }
 .legend span, .tooltip span { display: inline-flex; align-items: center; gap: 6px; }
@@ -314,6 +320,23 @@ button:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px;
 .retro-top li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
 .retro-top li:first-child { border-top: 0; }
 
+.min-swatch { background: var(--surface); border: 2.5px solid var(--series-2); border-radius: 50%; }
+.forecast-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.forecast-list > li { display: grid; grid-template-columns: 120px 1fr; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.forecast-list > li:first-child { border-top: 0; }
+.forecast-day { display: grid; align-content: start; gap: 2px; }
+.forecast-day strong { font-family: var(--display); font-size: 1.15rem; }
+.forecast-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.forecast-list ul li { display: flex; align-items: center; gap: 12px; }
+@media (max-width: 820px) { .forecast-list > li { grid-template-columns: 1fr; gap: 6px; } .forecast-day { grid-auto-flow: column; justify-content: space-between; } }
+
+/* Ocultar valores: um toque no olho embaça todos os números de dinheiro */
+.hide-values :is(.num, .tile-value, .hero-figure, .hero-stats strong, .acc-strip strong, .goal-numbers, .invoice-strip strong, .tooltip, .chart .tick, .budget-meta span:first-child, .goals-mini .muted, .cc-grid .tile-sub, .tile-sub) {
+  filter: blur(8px); user-select: none;
+}
+.hide-values .hero-figure { filter: blur(14px); }
+.eye-btn { color: var(--ink-2); }
+
 /* ---------- Importar ---------- */
 .dropzone {
   position: relative; display: grid; place-items: center; gap: 6px; padding: 30px; border: 1.5px dashed var(--line);
@@ -327,6 +350,7 @@ button:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px;
 .import-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .import-table select { padding: 5px 7px; font-size: 0.85rem; }
 .import-table tr.off td { opacity: 0.45; }
+.rule-link { display: block; margin-top: 3px; font-size: 0.78rem; }
 
 /* ---------- Primeiro acesso ---------- */
 .empty-hero {
@@ -371,6 +395,7 @@ button:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px;
 .danger-row .btn.danger { justify-self: auto; }
 .btn.danger:disabled { opacity: 0.45; cursor: not-allowed; }
 .link.start { justify-self: start; }
+.start-self { justify-self: start; }
 
 
 /* ---------- Sincronização ---------- */

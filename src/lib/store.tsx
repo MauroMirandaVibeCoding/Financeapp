@@ -46,6 +46,7 @@ export function normalize(input: unknown): AppData {
     cardPurchases: Array.isArray(d.cardPurchases) ? d.cardPurchases : [],
     accounts: Array.isArray(d.accounts) ? d.accounts : [],
     transfers: Array.isArray(d.transfers) ? d.transfers : [],
+    rules: Array.isArray(d.rules) ? d.rules : [],
     defaultAccountId: typeof d.defaultAccountId === "string" ? d.defaultAccountId : undefined,
     debtExtra: typeof d.debtExtra === "number" ? d.debtExtra : 0,
     debtStrategy: d.debtStrategy === "bola-de-neve" ? "bola-de-neve" : "avalanche",

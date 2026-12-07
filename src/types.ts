@@ -26,6 +26,15 @@ export interface Transaction {
   accountId?: string | undefined;
 }
 
+/** "Se a descrição contém X, use a categoria Y" */
+export interface CategoryRule {
+  id: string;
+  pattern: string;
+  categoryId: string;
+  /** Vale só para gastos ou só para receitas; vazio vale para o tipo da categoria */
+  type?: TxType | undefined;
+}
+
 export type AccountKind = "corrente" | "poupanca" | "investimento" | "carteira";
 
 export interface Account {
@@ -127,6 +136,7 @@ export interface AppData {
   cardPurchases: CardPurchase[];
   accounts: Account[];
   transfers: Transfer[];
+  rules: CategoryRule[];
   defaultAccountId?: string | undefined;
   debtExtra: number;
   debtStrategy: DebtStrategy;
@@ -136,6 +146,7 @@ export type Page =
   | "painel"
   | "lancamentos"
   | "contas"
+  | "previsao"
   | "cartoes"
   | "fixos"
   | "orcamento"

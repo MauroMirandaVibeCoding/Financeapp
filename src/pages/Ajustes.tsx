@@ -7,6 +7,7 @@ import { Icon } from "../components/Icons";
 import { Modal } from "../components/Modal";
 import { supabase } from "../lib/supabase";
 import { AppSettings } from "../components/AppSettings";
+import { RulesSettings } from "../components/RulesSettings";
 
 export function Ajustes() {
   const { data, update, replace, email, userId, signOut, readOnly } = useStore();
@@ -111,7 +112,7 @@ export function Ajustes() {
           </button>
         </div>
       </section>
-      {!readOnly && <AppSettings userId={userId} />}
+      {!readOnly && <AppSettings userId={userId} email={email} />}
       <section className="card">
         <h3>Backup</h3>
         <p className="muted small">
@@ -132,6 +133,7 @@ export function Ajustes() {
         </div>
       </section>
 
+      <RulesSettings />
       <section className="card">
         <h3>Categorias</h3>
         <form className="filters" onSubmit={addCategory}>

@@ -124,3 +124,98 @@ export function Progress({ value, max, status }: { value: number; max: number; s
     </div>
   );
 }
+
+/** Linha do saldo previsto, com o menor ponto marcado e régua ao passar o dedo/mouse */
+export function BalanceLine({ days, minDate }: { days: { date: string; balance: number }[]; minDate: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(640);
+  const [hover, setHover] = useState<number | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const e = entries[0];
+      if (e) setW(Math.max(260, Math.round(e.contentRect.width)));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  if (days.length < 2) return null;
+  const H = 230;
+  const pad = { l: W < 400 ? 52 : 64, r: 10, t: 14, b: 26 };
+  const vals = days.map((d) => d.balance);
+  let lo = Math.min(0, ...vals);
+  let hi = Math.max(...vals);
+  if (hi === lo) hi = lo + 1;
+  const span = hi - lo;
+  const negative = Math.min(...vals) < 0;
+  // Com saldo sempre positivo o eixo começa no zero; com saldo negativo, ganha folga embaixo
+  if (negative) lo -= span * 0.06;
+  hi += span * 0.06;
+  const x = (i: number) => pad.l + (i / (days.length - 1)) * (W - pad.l - pad.r);
+  const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo)) * (H - pad.t - pad.b);
+  const path = days.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(d.balance).toFixed(1)}`).join("");
+  const area = `${path}L${x(days.length - 1).toFixed(1)},${y(Math.max(lo, 0)).toFixed(1)}L${x(0).toFixed(1)},${y(Math.max(lo, 0)).toFixed(1)}Z`;
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => lo + f * (hi - lo));
+  const minIdx = days.findIndex((d) => d.date === minDate);
+  const labelIdx = [0, Math.round((days.length - 1) / 3), Math.round(((days.length - 1) * 2) / 3), days.length - 1];
+  const h = hover !== null ? days[hover] : null;
+  const short = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+  function onMove(clientX: number, rect: DOMRect) {
+    const px = ((clientX - rect.left) / rect.width) * W;
+    const i = Math.round(((px - pad.l) / (W - pad.l - pad.r)) * (days.length - 1));
+    setHover(Math.max(0, Math.min(days.length - 1, i)));
+  }
+
+  return (
+    <div className="chart">
+      <div className="chart-wrap" ref={ref}>
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          role="img"
+          aria-label="Saldo previsto dia a dia"
+          onMouseMove={(e) => onMove(e.clientX, e.currentTarget.getBoundingClientRect())}
+          onTouchMove={(e) => e.touches[0] && onMove(e.touches[0].clientX, e.currentTarget.getBoundingClientRect())}
+          onMouseLeave={() => setHover(null)}
+        >
+          {ticks.map((t, i) => (
+            <g key={i}>
+              <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="grid" />
+              <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" className="tick">
+                {moneyShort(t)}
+              </text>
+            </g>
+          ))}
+          {negative && <line x1={pad.l} x2={W - pad.r} y1={y(0)} y2={y(0)} className="zero-line" />}
+          <path d={area} className="line-area" />
+          <path d={path} className="line" />
+          {labelIdx.map((i) => (
+            <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 ? "start" : i === days.length - 1 ? "end" : "middle"} className="tick">
+              {short(days[i]!.date)}
+            </text>
+          ))}
+          {minIdx >= 0 && (
+            <g>
+              <circle cx={x(minIdx)} cy={y(days[minIdx]!.balance)} r={5} className="min-dot" />
+            </g>
+          )}
+          {h && hover !== null && (
+            <g>
+              <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} className="crosshair" />
+              <circle cx={x(hover)} cy={y(h.balance)} r={4.5} className="hover-dot" />
+            </g>
+          )}
+        </svg>
+        {h && hover !== null && (
+          <div className="tooltip" style={{ left: `${Math.min(84, Math.max(16, (x(hover) / W) * 100))}%` }}>
+            <strong>{dateLabelBR(h.date)}</strong>
+            <span>Saldo {money(h.balance)}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const dateLabelBR = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;

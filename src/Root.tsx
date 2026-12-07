@@ -5,11 +5,26 @@ import { StoreProvider } from "./lib/store";
 import App from "./App";
 import { Guilloche } from "./components/Guilloche";
 import { registerServiceWorker } from "./lib/pwa";
+import { lockAfterMs, lockEnabled } from "./lib/lock";
+import { LockScreen } from "./components/LockScreen";
 
 export default function Root() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [recovery, setRecovery] = useState(false);
+  const [locked, setLocked] = useState(true);
+  const userId = session?.user.id;
+
+  // Bloqueia de novo quando o app fica um tempo em segundo plano
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.visibilityState === "hidden") hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > lockAfterMs) setLocked(true);
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
 
   useEffect(() => {
     registerServiceWorker();
@@ -34,6 +49,8 @@ export default function Root() {
   }
   if (recovery && session) return <NewPassword onDone={() => setRecovery(false)} />;
   if (!session) return <AuthScreen />;
+  if (locked && userId && lockEnabled(userId))
+    return <LockScreen userId={userId} email={session.user.email ?? ""} onUnlock={() => setLocked(false)} />;
 
   return (
     <StoreProvider key={session.user.id} userId={session.user.id} email={session.user.email ?? ""}>

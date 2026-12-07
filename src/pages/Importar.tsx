@@ -3,7 +3,8 @@ import type { Transaction, TxType } from "../types";
 import { useStore } from "../lib/store";
 import { dateLabel, money, parseMoney, uid } from "../lib/format";
 import { guessColumns, looksLikeHeader, parseCSV, parseDate, type ColumnGuess } from "../lib/csv";
-import { suggestCategory } from "../lib/defaults";
+import { categorize, patternFrom } from "../lib/rules";
+import { looksLikeOfx, ofxId, parseOfx } from "../lib/ofx";
 import { Icon } from "../components/Icons";
 import { AccountSelect } from "../components/AccountSelect";
 import { defaultAccountId } from "../lib/accounts";
@@ -19,6 +20,10 @@ interface Row {
   categoryId: string;
   include: boolean;
   duplicate: boolean;
+  /** Id vindo do banco (OFX), para não duplicar ao importar de novo */
+  externalId?: string;
+  /** Categoria escolhida à mão nesta importação */
+  manual?: boolean;
 }
 
 export function Importar({ onDone }: { onDone: () => void }) {
@@ -30,12 +35,31 @@ export function Importar({ onDone }: { onDone: () => void }) {
   const [positiveIsExpense, setPositiveIsExpense] = useState(false);
   const [overrides, setOverrides] = useState<Record<number, Patch>>({});
   const [message, setMessage] = useState("");
+  const [ofx, setOfx] = useState<{ bank: string; isCard: boolean } | null>(null);
   const [accountId, setAccountId] = useState(() => defaultAccountId(data) ?? "");
 
   async function onFile(file: File) {
     const buf = await file.arrayBuffer();
     let text = new TextDecoder("utf-8").decode(buf);
     if (text.includes("�")) text = new TextDecoder("windows-1252").decode(buf);
+    if (looksLikeOfx(file.name, text)) {
+      const st = parseOfx(text);
+      if (!st.entries.length) {
+        setMessage("Não encontrei lançamentos nesse arquivo OFX.");
+        return;
+      }
+      // O OFX vira uma tabela com colunas fixas: data, descrição, valor (com sinal) e id do banco
+      setRaw([["Data", "Descrição", "Valor", "Id"], ...st.entries.map((e) => [e.date, e.description, String(e.amount), ofxId(st, e)])]);
+      setHasHeader(true);
+      setCols({ date: 0, description: 1, amount: 2 });
+      setPositiveIsExpense(false);
+      setOfx({ bank: st.bank, isCard: st.isCard });
+      setFileName(file.name);
+      setOverrides({});
+      setMessage("");
+      return;
+    }
+    setOfx(null);
     const rows = parseCSV(text);
     const first = rows[0];
     if (!first) {
@@ -58,6 +82,7 @@ export function Importar({ onDone }: { onDone: () => void }) {
 
   const rows: Row[] = useMemo(() => {
     const existing = new Set(data.transactions.map((t) => `${t.date}|${t.amount.toFixed(2)}|${t.description.toLowerCase()}`));
+    const ids = new Set(data.transactions.map((t) => t.id));
     const out: Row[] = [];
     body.forEach((r, i) => {
       const date = parseDate(r[cols.date] ?? "");
@@ -67,16 +92,19 @@ export function Importar({ onDone }: { onDone: () => void }) {
       const isExpense = positiveIsExpense ? n > 0 : n < 0;
       const type: TxType = isExpense ? "despesa" : "receita";
       const amount = Math.round(Math.abs(n) * 100) / 100;
-      const duplicate = existing.has(`${date}|${amount.toFixed(2)}|${description.toLowerCase()}`);
+      const externalId = ofx ? r[3] : undefined;
+      const duplicate =
+        (externalId !== undefined && ids.has(externalId)) || existing.has(`${date}|${amount.toFixed(2)}|${description.toLowerCase()}`);
       const base: Row = {
         key: i,
         date,
         description,
         amount,
         type,
-        categoryId: suggestCategory(description, type),
+        categoryId: categorize(data, description, type),
         include: !duplicate,
         duplicate,
+        ...(externalId ? { externalId } : {}),
       };
       const o = overrides[i] ?? {};
       const finalType = o.type ?? type;
@@ -84,14 +112,32 @@ export function Importar({ onDone }: { onDone: () => void }) {
         ...base,
         include: o.include ?? base.include,
         type: finalType,
-        categoryId: o.categoryId ?? (finalType === type ? base.categoryId : suggestCategory(description, finalType)),
+        categoryId: o.categoryId ?? (finalType === type ? base.categoryId : categorize(data, description, finalType)),
+        manual: !!o.categoryId,
       });
     });
     return out;
-  }, [body, cols, positiveIsExpense, overrides, data.transactions]);
+  }, [body, cols, positiveIsExpense, overrides, data, ofx]);
 
   const selected = rows.filter((r) => r.include);
   const skipped = body.length - rows.length;
+
+  function addRule(description: string, categoryId: string, key: number) {
+    const pattern = patternFrom(description);
+    update((d) => ({ ...d, rules: [...d.rules, { id: uid(), pattern, categoryId }] }));
+    // A linha volta a seguir a regra (que agora dá a mesma categoria) e as parecidas acompanham
+    setOverrides((o) => {
+      const n = { ...o };
+      const cur = n[key];
+      if (cur) {
+        const rest = { ...cur };
+        delete rest.categoryId;
+        n[key] = rest;
+      }
+      return n;
+    });
+    setMessage(`Regra criada: "${pattern}" vai sempre para a categoria escolhida.`);
+  }
 
   function set(key: number, patch: Patch) {
     setOverrides((o) => ({ ...o, [key]: { ...o[key], ...patch } }));
@@ -99,7 +145,7 @@ export function Importar({ onDone }: { onDone: () => void }) {
 
   function doImport() {
     const txs: Transaction[] = selected.map((r) => ({
-      id: uid(),
+      id: r.externalId ?? uid(),
       date: r.date,
       description: r.description,
       amount: r.amount,
@@ -109,6 +155,7 @@ export function Importar({ onDone }: { onDone: () => void }) {
     }));
     update((d) => ({ ...d, transactions: [...txs, ...d.transactions] }));
     setRaw([]);
+    setOfx(null);
     setFileName("");
     setMessage(`${txs.length} lançamentos importados.`);
     onDone();
@@ -119,15 +166,16 @@ export function Importar({ onDone }: { onDone: () => void }) {
       <section className="card">
         <h3>Escolha o arquivo</h3>
         <p className="muted small">
-          Baixe o extrato da conta ou a fatura do cartão em <strong>CSV</strong> no app ou site do banco e escolha o
-          arquivo abaixo. O arquivo é lido só aqui no seu navegador; nada é enviado para lugar nenhum.
+          No app ou site do banco, exporte o extrato em <strong>OFX</strong> (o formato mais confiável, aceito por quase todos
+          os bancos) ou em <strong>CSV</strong>. O arquivo é lido aqui no seu aparelho, e só os lançamentos que você
+          confirmar são salvos.
         </p>
         <label className="dropzone">
           <Icon name="importar" size={28} />
-          <span>{fileName || "Escolher arquivo CSV"}</span>
+          <span>{fileName || "Escolher arquivo OFX ou CSV"}</span>
           <input
             type="file"
-            accept=".csv,text/csv,text/plain"
+            accept=".csv,.ofx,.qfx,text/csv,text/plain,application/x-ofx"
             onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
           />
         </label>
@@ -136,6 +184,19 @@ export function Importar({ onDone }: { onDone: () => void }) {
 
       {raw.length > 0 && (
         <>
+          {ofx ? (
+            <section className="card">
+              <h3>Extrato OFX{ofx.bank ? ` de ${ofx.bank}` : ""}</h3>
+              <p className="muted small">
+                Datas, valores e descrições vieram direto do banco. Lançamentos que você já importou antes aparecem
+                desmarcados.
+                {ofx.isCard ? " Este arquivo é de cartão: se você já lança as compras na tela Cartões, desmarque-as aqui para não contar duas vezes." : ""}
+              </p>
+              <div className="form">
+                <AccountSelect value={accountId} onChange={setAccountId} label="Importar para a conta" />
+              </div>
+            </section>
+          ) : (
           <section className="card">
             <h3>Colunas</h3>
             <div className="mapping">
@@ -164,6 +225,7 @@ export function Importar({ onDone }: { onDone: () => void }) {
               Valores positivos são gastos (comum em fatura de cartão)
             </label>
           </section>
+          )}
 
           <section className="card">
             <div className="card-head">
@@ -216,7 +278,7 @@ export function Importar({ onDone }: { onDone: () => void }) {
                         </select>
                       </td>
                       <td>
-                        <select value={r.categoryId} onChange={(e) => set(r.key, { categoryId: e.target.value })}>
+                        <select value={r.categoryId} onChange={(e) => set(r.key, { categoryId: e.target.value })} aria-label="Categoria">
                           {data.categories
                             .filter((c) => c.type === r.type)
                             .map((c) => (
@@ -225,6 +287,16 @@ export function Importar({ onDone }: { onDone: () => void }) {
                               </option>
                             ))}
                         </select>
+                        {r.manual && patternFrom(r.description) && !data.rules.some((x) => x.pattern === patternFrom(r.description)) && (
+                          <button
+                            type="button"
+                            className="link rule-link"
+                            title={`Sempre usar esta categoria quando a descrição tiver "${patternFrom(r.description)}"`}
+                            onClick={() => addRule(r.description, r.categoryId, r.key)}
+                          >
+                            Criar regra
+                          </button>
+                        )}
                       </td>
                       <td className={`right nowrap num ${r.type === "receita" ? "pos" : ""}`}>{money(r.amount)}</td>
                     </tr>
