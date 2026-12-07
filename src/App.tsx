@@ -18,6 +18,7 @@ import { Cartoes } from "./pages/Cartoes";
 import { Contas } from "./pages/Contas";
 import { Previsao } from "./pages/Previsao";
 import { Retrospectiva } from "./pages/Retrospectiva";
+import { Ajuda } from "./pages/Ajuda";
 import { Fixos } from "./pages/Fixos";
 import { Admin, type ViewedUser } from "./pages/Admin";
 
@@ -34,6 +35,7 @@ const NAV: { id: Page; label: string; short: string }[] = [
   { id: "retrospectiva", label: "Retrospectiva", short: "Ano" },
   { id: "importar", label: "Importar extrato", short: "Importar" },
   { id: "ajustes", label: "Ajustes", short: "Ajustes" },
+  { id: "ajuda", label: "Como funciona", short: "Ajuda" },
   { id: "admin", label: "Administração", short: "Admin" },
 ];
 
@@ -48,7 +50,7 @@ const DRAWER_GROUPS: { title: string; pages: Page[] }[] = [
   { title: "Dinheiro", pages: ["contas", "fixos", "importar"] },
   { title: "Planejamento", pages: ["orcamento", "metas", "dividas"] },
   { title: "Análises", pages: ["retrospectiva"] },
-  { title: "App", pages: ["ajustes", "admin"] },
+  { title: "App", pages: ["ajustes", "ajuda", "admin"] },
 ];
 
 export default function App() {
@@ -220,6 +222,8 @@ export default function App() {
             </ReadOnlyStoreProvider>
           ) : page === "admin" && isAdmin ? (
             <Admin onView={view} />
+          ) : page === "ajuda" ? (
+            <Ajuda go={go} isAdmin={isAdmin} />
           ) : (
             <Pages page={page} month={month} go={go} onAdd={() => setAdding(true)} />
           )}

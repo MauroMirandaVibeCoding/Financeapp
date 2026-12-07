@@ -67,9 +67,12 @@ export function Painel({ month, go, onAdd }: { month: string; go: (p: Page) => v
             <Icon name="plus" size={18} /> Primeiro lançamento
           </button>
           <button className="btn ghost" onClick={() => go("importar")}>
-            Importar extrato CSV
+            Importar extrato
           </button>
         </div>
+        <button className="link" onClick={() => go("ajuda")}>
+          Ver como o Aurion funciona
+        </button>
         <p className="muted small">Seus dados ficam salvos na sua conta e aparecem em qualquer aparelho em que você entrar.</p>
       </div>
     );

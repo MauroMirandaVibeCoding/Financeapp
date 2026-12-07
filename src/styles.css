@@ -346,6 +346,21 @@ button:focus-visible { outline: 2px solid var(--champagne); outline-offset: 2px;
 .suggest-list .check { flex: 1; min-width: 0; }
 .suggest-list .inline-input input { width: 100px; }
 
+/* ---------- Como funciona ---------- */
+.help-list { padding: 6px 22px; gap: 0; }
+.help-list details { border-top: 1px solid var(--line); }
+.help-list details:first-child { border-top: 0; }
+.help-list summary {
+  list-style: none; cursor: pointer; padding: 15px 0; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+}
+.help-list summary::-webkit-details-marker { display: none; }
+.help-list summary::after { content: "+"; font-family: var(--display); font-size: 1.4rem; line-height: 1; color: var(--gold-ink); }
+.help-list details[open] summary::after { content: "−"; }
+.help-body { display: grid; gap: 10px; padding: 0 0 16px; max-width: 68ch; line-height: 1.6; color: var(--ink); }
+.help-body p, .help-body ul, .help-body ol { margin: 0; }
+.help-body ul, .help-body ol { padding-left: 20px; display: grid; gap: 6px; }
+.help-body .link { justify-self: start; }
+
 /* ---------- Importar ---------- */
 .dropzone {
   position: relative; display: grid; place-items: center; gap: 6px; padding: 30px; border: 1.5px dashed var(--line);

@@ -157,4 +157,5 @@ export type Page =
   | "importar"
   | "ajustes"
   | "admin"
+  | "ajuda"
   | "retrospectiva";
